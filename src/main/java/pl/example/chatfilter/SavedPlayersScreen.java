@@ -23,10 +23,15 @@ public class SavedPlayersScreen extends Screen {
         int end = Math.min(ChatFilter.SAVED.size(), (page + 1) * perPage);
         for (int i = page * perPage; i < end; i++) {
             String nick = ChatFilter.SAVED.get(i);
-            addDrawableChild(ButtonWidget.builder(Text.literal(nick + "  §c✖"), b -> {
+            addDrawableChild(ButtonWidget.builder(Text.literal("§c[-]§r " + nick), b -> {
                 ChatFilter.removePlayer(nick);
                 clearAndInit();
-            }).dimensions(width / 2 - 100, 28 + (i - page * perPage) * 22, 200, 20).build());
+            }).dimensions(width / 2 - 105, 28 + (i - page * perPage) * 22, 130, 20).build());
+
+            addDrawableChild(ButtonWidget.builder(Text.literal("§eMute"), b -> Moderation.mute(this, nick))
+                .dimensions(width / 2 + 29, 28 + (i - page * perPage) * 22, 36, 20).build());
+            addDrawableChild(ButtonWidget.builder(Text.literal("§cBan"), b -> Moderation.ban(this, nick))
+                .dimensions(width / 2 + 69, 28 + (i - page * perPage) * 22, 36, 20).build());
         }
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Następna strona"), b -> {

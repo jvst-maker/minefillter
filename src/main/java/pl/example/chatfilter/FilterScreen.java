@@ -12,6 +12,7 @@ import java.util.List;
 
 public class FilterScreen extends Screen {
     private int scroll = 0; // ile linii przewinięto od dołu
+    private final List<Boolean> rowFirst = new ArrayList<>(); // czy to pierwsza linia wiadomości
     private final List<String> rowNicks = new ArrayList<>(); // nick w każdym widocznym wierszu
 
     public FilterScreen() {
@@ -20,6 +21,7 @@ public class FilterScreen extends Screen {
 
     private int panelWidth() { return Math.min(360, width - 4); }
     private int left() { return (width - panelWidth()) / 2; }
+    private int muteX() { return left() + panelWidth() - 54; }
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
@@ -30,6 +32,10 @@ public class FilterScreen extends Screen {
 
     @Override
     protected void init() {
+        addDrawableChild(ButtonWidget.builder(Text.literal("Słowa filtra"),
+                b -> client.setScreen(new KeywordsScreen(this)))
+            .dimensions(left() + panelWidth() - 88, 6, 80, 14).build());
+
         addDrawableChild(ButtonWidget.builder(Text.literal("Wyczyść"), b -> {
             ChatFilter.clearHistory();
             scroll = 0;
@@ -50,8 +56,12 @@ public class FilterScreen extends Screen {
 
         List<OrderedText> lines = new ArrayList<>();
         List<String> nicks = new ArrayList<>();
+        List<Boolean> firsts = new ArrayList<>();
         for (ChatFilter.Entry entry : ChatFilter.MESSAGES) {
-            for (OrderedText line : textRenderer.wrapLines(entry.text(), panelWidth() - 28)) {
+            boolean first = true;
+            for (OrderedText line : textRenderer.wrapLines(entry.text(), panelWidth() - 72)) {
+                firsts.add(first);
+                first = false;
                 lines.add(line);
                 nicks.add(entry.nick());
             }
@@ -63,7 +73,8 @@ public class FilterScreen extends Screen {
         int end = Math.min(lines.size(), start + visible);
 
         rowNicks.clear();
-        String hint = "Kliknij wiadomość, aby zapisać gracza";
+        rowFirst.clear();
+        String hint = "Kliknij [+], aby zapisać gracza";
         context.drawText(textRenderer, hint, (width - textRenderer.getWidth(hint)) / 2,
             height - 46, 0xFF404040, false);
 
@@ -71,6 +82,11 @@ public class FilterScreen extends Screen {
         for (int i = start; i < end; i++, y += 10) {
             context.drawTextWithShadow(textRenderer, lines.get(i), left() + 14, y, 0xFFFFFFFF);
             rowNicks.add(nicks.get(i));
+            rowFirst.add(firsts.get(i));
+            if (firsts.get(i) && nicks.get(i) != null) {
+                context.drawTextWithShadow(textRenderer, "§e[M]", muteX(), y, 0xFFFFFFFF);
+                context.drawTextWithShadow(textRenderer, "§c[B]", muteX() + 22, y, 0xFFFFFFFF);
+            }
         }
     }
 
@@ -78,7 +94,14 @@ public class FilterScreen extends Screen {
     public boolean mouseClicked(Click click, boolean doubled) {
         int row = (int) Math.floor((click.y() - 28) / 10);
         if (click.button() == 0 && row >= 0 && row < rowNicks.size()) {
-            ChatFilter.savePlayer(rowNicks.get(row));
+            String nick = rowNicks.get(row);
+            if (nick != null && rowFirst.get(row) && click.x() >= muteX()) {
+                if (click.x() < muteX() + 20) Moderation.mute(this, nick);
+                else if (click.x() >= muteX() + 22 && click.x() < muteX() + 42) Moderation.ban(this, nick);
+                return true;
+            }
+            if (nick == null) client.setScreen(new AddPlayerScreen(this));
+            else ChatFilter.savePlayer(nick);
             return true;
         }
         return super.mouseClicked(click, doubled);

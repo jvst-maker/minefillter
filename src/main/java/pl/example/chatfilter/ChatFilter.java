@@ -26,8 +26,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 public class ChatFilter implements ClientModInitializer {
-    // dopisz tu swoje słowa (małymi literami)
-    private static final List<String> KEYWORDS = List.of("shop", "sklep", "cwel");
+    public static final List<String> KEYWORDS = new ArrayList<>();
     public record Entry(Text text, String nick) {}
     public static final List<Entry> MESSAGES = new ArrayList<>();
     public static final List<String> SAVED = new ArrayList<>();
@@ -42,6 +41,7 @@ public class ChatFilter implements ClientModInitializer {
         });
 
         loadPlayers();
+        loadKeywords();
 
         KeyBinding key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "Otwórz filtr czatu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K,
@@ -101,6 +101,42 @@ public class ChatFilter implements ClientModInitializer {
         storePlayers();
     }
 
+    private static Path keywordsFile() {
+        return FabricLoader.getInstance().getConfigDir().resolve("chatfilter-keywords.txt");
+    }
+
+    private static void loadKeywords() {
+        try {
+            if (Files.exists(keywordsFile())) KEYWORDS.addAll(Files.readAllLines(keywordsFile()));
+            else KEYWORDS.addAll(List.of("shop", "sklep", "cwel"));
+            KEYWORDS.removeIf(String::isBlank);
+        } catch (IOException e) {
+            System.err.println("[ChatFilter] Nie udało się wczytać słów: " + e.getMessage());
+        }
+    }
+
+    private static void storeKeywords() {
+        try {
+            Files.write(keywordsFile(), KEYWORDS);
+        } catch (IOException e) {
+            System.err.println("[ChatFilter] Nie udało się zapisać słów: " + e.getMessage());
+        }
+    }
+
+    // można wkleić kilka słów naraz, oddzielonych przecinkami
+    public static void addKeywords(String input) {
+        for (String part : input.split("[,;\\n]")) {
+            String word = part.trim().toLowerCase(Locale.ROOT);
+            if (!word.isEmpty() && !KEYWORDS.contains(word)) KEYWORDS.add(word);
+        }
+        storeKeywords();
+    }
+
+    public static void removeKeyword(String word) {
+        KEYWORDS.remove(word);
+        storeKeywords();
+    }
+
     private static Path logFile() {
         return FabricLoader.getInstance().getGameDir().resolve("logs").resolve("chatfilter.log");
     }
@@ -112,12 +148,12 @@ public class ChatFilter implements ClientModInitializer {
 
         String time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
         String nick = sender != null ? sender : findNick(raw);
-        String label = nick == null ? "?" : nick;
+        String label = nick == null ? "" : " §b<" + nick + ">";
         MESSAGES.add(new Entry(
-            Text.literal("§7[" + time + "] §b<" + label + "> §r").append(msg), nick));
+            Text.literal("§7[" + time + "] §a[+]" + label + " §r").append(msg), nick));
         if (MESSAGES.size() > 500) MESSAGES.remove(0);
 
-        save("[" + LocalDate.now() + " " + time + "] <" + label + "> " + raw.replaceAll("§.", ""));
+        save("[" + LocalDate.now() + " " + time + "] " + (nick == null ? "" : "<" + nick + "> ") + raw.replaceAll("§.", ""));
     }
 
     private static void save(String line) {

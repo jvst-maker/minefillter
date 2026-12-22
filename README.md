@@ -5,7 +5,7 @@ Zbiera wiadomości z czatu zawierające wybrane słowa.
 - **K**: otwiera okno z historią
 - **Wyczyść**: usuwa historię z okna i plik `logs/chatfilter.log`
 - Kliknięcie wiadomości zapisuje nick; lista jest pod przyciskiem **Zapisani gracze**
-- Słowa kluczowe: lista `KEYWORDS` w `ChatFilter.java`
+- Słowa kluczowe: przycisk **Słowa filtra** w oknie pod K
 
 ## Budowanie
 `./gradlew build` (Java 25). Plik .jar pojawi się w `build/libs/`.
