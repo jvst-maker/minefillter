@@ -90,11 +90,9 @@ public class FilterScreen extends Screen {
         List<List<OrderedText>> wrapped = new ArrayList<>();
         int total = 0;
         for (ChatFilter.Entry entry : entries) {
-            long count = entry.nick == null ? 0 : Store.punishments(entry.nick);
-            List<OrderedText> lines = textRenderer.wrapLines(count == 0 ? entry.text
-                : entry.text.copy().append(" §d(" + (count + 1) + ". wykroczenie)"), w - 22);
+            List<OrderedText> lines = textRenderer.wrapLines(entry.text, w - 22);
             wrapped.add(lines);
-            total += lines.size() * 10 + 4 + (entry == expanded ? PunishBar.HEIGHT : 0);
+            total += lines.size() * 10 + 4 + (entry == expanded ? PunishBar.HEIGHT + 12 : 0);
         }
         scroll = Math.max(0, Math.min(scroll, total - (bottom - top)));
         int y = total <= bottom - top ? top : bottom - total + scroll;
@@ -136,6 +134,10 @@ public class FilterScreen extends Screen {
                 y += 10;
             }
             if (entry == expanded) {
+                // linijka widoczna tylko po rozwinięciu strzałką
+                context.drawTextWithShadow(textRenderer,
+                    "§d" + (Store.punishments(entry.nick) + 1) + ". wykroczenie", x, y + 2, 0xFFFFFFFF);
+                y += 12;
                 if (y >= top && y + PunishBar.HEIGHT <= bottom) {
                     bar.draw(context, textRenderer, this, entry.nick, x, y + 2, w, hits);
                 } else {

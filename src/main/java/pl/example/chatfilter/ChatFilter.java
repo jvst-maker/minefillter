@@ -119,7 +119,7 @@ public class ChatFilter implements ClientModInitializer {
         String time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
 
         String head = "§7[" + time + "]" + (nick == null ? "" : " §a[+]")
-            + " " + color + "[" + category + "]" + (nick == null ? "" : " §b<" + nick + ">") + " §r";
+            + " " + color + "[" + category + "]" + (nick == null || raw.contains(nick) ? "" : " §b<" + nick + ">") + " §r";
         Entry entry = new Entry(Text.literal(head).append(msg), nick, raw, category);
         entry.before.addAll(before);
         MESSAGES.add(entry);

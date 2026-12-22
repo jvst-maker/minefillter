@@ -38,14 +38,22 @@ public class HistoryScreen extends Screen {
         context.drawText(textRenderer, title, 12, 11, 0xFF404040, false);
         List<OrderedText> lines = new ArrayList<>();
         for (int i = Store.HISTORY.size() - 1; i >= 0; i--) {
-            String text = Store.HISTORY.get(i).replace("|", "  ");
-            lines.addAll(textRenderer.wrapLines(Text.literal(text), width - 36));
+            lines.addAll(textRenderer.wrapLines(Text.literal(format(Store.HISTORY.get(i))), width - 36));
         }
         int visible = Math.max(1, (height - 66) / 10);
         scroll = Math.max(0, Math.min(scroll, lines.size() - visible));
         for (int i = scroll; i < Math.min(lines.size(), scroll + visible); i++) {
             context.drawTextWithShadow(textRenderer, lines.get(i), 16, 27 + (i - scroll) * 10, 0xFFFFFFFF);
         }
+    }
+
+    // zapis "yyyy-MM-dd HH:mm|nick|/komenda" w kolorach jak w filtrze
+    private static String format(String line) {
+        String[] p = line.split("\\|", 3);
+        if (p.length < 3) return line;
+        String date = p[0].replace(" ", ", ");
+        String tag = p[2].startsWith("/ban") ? "§c[BAN]" : "§6[MUTE]";
+        return "§7[" + date + "] " + tag + " §b<" + p[1] + "> §f" + p[2];
     }
 
     @Override
