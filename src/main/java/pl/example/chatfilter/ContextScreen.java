@@ -12,18 +12,41 @@ public class ContextScreen extends Screen {
     private final ChatFilter.Entry entry;
 
     public ContextScreen(Screen parent, ChatFilter.Entry entry) {
-        super(Text.literal("Kontekst wiadomości"));
+        super(Text.literal(L.t("Kontekst wiadomości")));
         this.parent = parent;
         this.entry = entry;
     }
 
     @Override
     protected void init() {
-        addDrawableChild(ButtonWidget.builder(Text.literal("Kopiuj"),
+        addDrawableChild(ButtonWidget.builder(Text.literal(L.t("Kopiuj")),
                 b -> client.keyboard.setClipboard(entry.raw))
-            .dimensions(width / 2 - 105, height - 30, 100, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Wróć"), b -> close())
-            .dimensions(width / 2 + 5, height - 30, 100, 20).build());
+            .dimensions(width / 2 - 155, height - 30, 100, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal(L.t("Kopiuj dowód")), b -> {
+            client.keyboard.setClipboard(proof());
+            b.setMessage(Text.literal("§a" + L.t("Skopiowano")));
+        }).dimensions(width / 2 - 50, height - 30, 100, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal(L.t("Wróć")), b -> close())
+            .dimensions(width / 2 + 55, height - 30, 100, 20).build());
+    }
+
+    // tekst gotowy do wklejenia na Discorda
+    private String proof() {
+        String time = entry.text.getString().replaceAll("§.", "").substring(1, 9);
+        StringBuilder out = new StringBuilder("**" + L.t("Gracz") + ":** ")
+            .append(entry.nick == null ? L.t("nieznany") : "`" + entry.nick + "`")
+            .append("\n**" + L.t("Data") + ":** ").append(entry.date).append(", ").append(time)
+            .append("\n**" + L.t("Wiadomość") + ":**\n```\n").append(entry.raw.replace("```", "")).append("\n```");
+        if (entry.nick != null) {
+            for (int i = Store.HISTORY.size() - 1; i >= 0; i--) {
+                String[] p = Store.HISTORY.get(i).split("\\|", 3);
+                if (p.length == 3 && p[1].equalsIgnoreCase(entry.nick)) {
+                    out.append("\n**" + L.t("Ostatnia kara") + " (").append(p[0]).append("):** `").append(p[2]).append("`");
+                    break;
+                }
+            }
+        }
+        return out.toString();
     }
 
     @Override

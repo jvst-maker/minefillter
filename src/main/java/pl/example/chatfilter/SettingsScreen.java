@@ -12,7 +12,7 @@ public class SettingsScreen extends Screen {
     private int page = 0;
 
     public SettingsScreen(Screen parent) {
-        super(Text.literal("Ustawienia"));
+        super(Text.literal(L.t("Ustawienia")));
         this.parent = parent;
     }
 
@@ -20,22 +20,22 @@ public class SettingsScreen extends Screen {
     protected void init() {
         int x = width / 2 - 150;
 
-        add(Text.literal("Dźwięk i powiadomienie: " + (Store.sound ? "§aWŁ" : "§cWYŁ")), x, 22, 300, () -> {
+        add(Text.literal(L.t("Dźwięk i powiadomienie: ") + (Store.sound ? "§a" + L.t("WŁ") : "§c" + L.t("WYŁ"))), x, 22, 300, () -> {
             Store.toggleSound();
             clearAndInit();
         });
 
-        TextFieldWidget values = field(x, 46, 236, "Czasy, np. 1,5,10,30");
+        TextFieldWidget values = field(x, 46, 236, L.t("Czasy, np. 1,5,10,30"));
         values.setText(String.join(",", Store.VALUES));
-        add(Text.literal("Zapisz"), x + 240, 46, 60, () -> {
+        add(Text.literal(L.t("Zapisz")), x + 240, 46, 60, () -> {
             Store.setValues(values.getText());
             clearAndInit();
         });
 
-        TextFieldWidget shortName = field(x, 70, 56, "Skrót");
+        TextFieldWidget shortName = field(x, 70, 56, L.t("Skrót"));
         shortName.setMaxLength(10);
-        TextFieldWidget text = field(x + 60, 70, 176, "Pełne zdanie powodu");
-        add(Text.literal("§a[+]§r Dodaj"), x + 240, 70, 60, () -> {
+        TextFieldWidget text = field(x + 60, 70, 176, L.t("Pełne zdanie powodu"));
+        add(Text.literal("§a[+]§r " + L.t("Dodaj")), x + 240, 70, 60, () -> {
             Store.addReason(shortName.getText(), text.getText());
             clearAndInit();
         });
@@ -53,11 +53,11 @@ public class SettingsScreen extends Screen {
             });
         }
 
-        add(Text.literal("Następna strona"), width / 2 - 105, height - 28, 100, () -> {
+        add(Text.literal(L.t("Następna strona")), width / 2 - 105, height - 28, 100, () -> {
             page++;
             clearAndInit();
         });
-        add(Text.literal("Wróć"), width / 2 + 5, height - 28, 100, this::close);
+        add(Text.literal(L.t("Wróć")), width / 2 + 5, height - 28, 100, this::close);
     }
 
     private TextFieldWidget field(int x, int y, int w, String hint) {

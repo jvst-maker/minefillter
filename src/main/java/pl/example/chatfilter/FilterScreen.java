@@ -22,7 +22,7 @@ public class FilterScreen extends Screen {
     private final List<Hit> listHits = new ArrayList<>();
 
     public FilterScreen() {
-        super(Text.literal("Filtrowane wiadomości"));
+        super(Text.literal(L.t("Filtrowane wiadomości")));
     }
 
     private int panelWidth() { return Math.min(380, width - 4); }
@@ -38,7 +38,7 @@ public class FilterScreen extends Screen {
     @Override
     protected void init() {
         search = new TextFieldWidget(textRenderer, left() + 7, 21, panelWidth() - 14, 15, title);
-        search.setPlaceholder(Text.literal("Szukaj po nicku lub słowie..."));
+        search.setPlaceholder(Text.literal(L.t("Szukaj po nicku lub słowie...")));
         search.setText(query);
         search.setChangedListener(value -> {
             query = value;
@@ -47,23 +47,28 @@ public class FilterScreen extends Screen {
         });
         addDrawableChild(search);
 
+        button(L.t("Język") + ": " + L.CODES[L.language], left() + panelWidth() - 98, 5, 90, () -> {
+            Store.nextLanguage();
+            client.setScreen(new FilterScreen());
+        });
+
         int w = (panelWidth() - 20) / 3;
         int x = left() + 8;
-        button("Zapisani gracze", x, height - 52, w, () -> client.setScreen(new SavedPlayersScreen(this)));
-        button("Słowa filtra", x + w + 2, height - 52, w, () -> client.setScreen(new KeywordsScreen(this)));
-        button("Historia kar", x + 2 * w + 4, height - 52, w, () -> client.setScreen(new HistoryScreen(this)));
-        button("Ustawienia", x, height - 30, w, () -> client.setScreen(new SettingsScreen(this)));
-        button("Wyczyść", x + w + 2, height - 30, w, () -> {
+        button(L.t("Zapisani gracze"), x, height - 52, w, () -> client.setScreen(new SavedPlayersScreen(this)));
+        button(L.t("Słowa filtra"), x + w + 2, height - 52, w, () -> client.setScreen(new KeywordsScreen(this)));
+        button(L.t("Historia kar"), x + 2 * w + 4, height - 52, w, () -> client.setScreen(new HistoryScreen(this)));
+        button(L.t("Ustawienia"), x, height - 30, w, () -> client.setScreen(new SettingsScreen(this)));
+        button(L.t("Wyczyść"), x + w + 2, height - 30, w, () -> {
             ChatFilter.clearHistory();
             expanded = null;
             scroll = 0;
         });
-        button("Zamknij", x + 2 * w + 4, height - 30, w, this::close);
+        button(L.t("Zamknij"), x + 2 * w + 4, height - 30, w, this::close);
     }
 
     private void button(String label, int x, int y, int w, Runnable action) {
         addDrawableChild(ButtonWidget.builder(Text.literal(label), b -> action.run())
-            .dimensions(x, y, w, 20).build());
+            .dimensions(x, y, w, y < 20 ? 14 : 20).build());
     }
 
     private List<ChatFilter.Entry> visibleEntries() {
@@ -136,7 +141,8 @@ public class FilterScreen extends Screen {
             if (entry == expanded) {
                 // linijka widoczna tylko po rozwinięciu strzałką
                 context.drawTextWithShadow(textRenderer,
-                    "§d" + (Store.punishments(entry.nick) + 1) + ". wykroczenie", x, y + 2, 0xFFFFFFFF);
+                    "§d" + (Store.punishments(entry.nick) + 1) + L.t(". wykroczenie")
+                        + (Store.note(entry.nick).isEmpty() ? "" : " §7| " + Store.note(entry.nick)), x, y + 2, 0xFFFFFFFF);
                 y += 12;
                 if (y >= top && y + PunishBar.HEIGHT <= bottom) {
                     bar.draw(context, textRenderer, this, entry.nick, x, y + 2, w, hits);

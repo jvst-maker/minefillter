@@ -30,6 +30,7 @@ public class ChatFilter implements ClientModInitializer {
     public static final class Entry {
         final Text text;
         final String nick, raw, category;
+        final LocalDate date = LocalDate.now();
         final List<String> before = new ArrayList<>();
         final List<String> after = new ArrayList<>();
 
@@ -103,19 +104,28 @@ public class ChatFilter implements ClientModInitializer {
         RECENT.add(raw);
         if (RECENT.size() > 20) RECENT.remove(0);
 
-        String hit = null;
-        for (String line : Store.KEYWORDS) {
-            if (Matcher2.matches(raw, Store.word(line))) {
-                hit = line;
-                break;
+        // helpop zawsze, potem linki, na końcu słowa z listy
+        String found = null;
+        if (raw.toLowerCase(Locale.ROOT).contains("helpop")) {
+            found = "HELPOP";
+        } else if (Links.found(raw, Store.KEYWORDS.stream()
+                .filter(l -> Store.category(l).equals("DOZWOLONE")).map(Store::word).toList())) {
+            found = "REKLAMA";
+        } else {
+            for (String line : Store.KEYWORDS) {
+                if (!Store.category(line).equals("DOZWOLONE") && Matcher2.matches(raw, Store.word(line))) {
+                    found = Store.category(line);
+                    break;
+                }
             }
         }
-        if (hit == null) return;
+        if (found == null) return;
 
         String nick = sender != null ? sender : findNick(raw);
         if (nick == null) nick = guessNick(raw);
-        String category = Store.category(hit);
-        String color = category.equals("WULG") ? "§c" : category.equals("REKLAMA") ? "§6" : "§e";
+        String category = found;
+        String color = category.equals("WULG") ? "§c" : category.equals("REKLAMA") ? "§6"
+            : category.equals("HELPOP") ? "§d" : "§e";
         String time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
 
         String head = "§7[" + time + "]" + (nick == null ? "" : " §a[+]")
@@ -129,7 +139,7 @@ public class ChatFilter implements ClientModInitializer {
         var player = MinecraftClient.getInstance().player;
         if (player != null && Store.sound) {
             player.playSound(SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), 1f, 1f);
-            player.sendMessage(Text.literal(color + "[Filtr] " + category
+            player.sendMessage(Text.literal(color + "[" + L.t("Filtr") + "] " + category
                 + (nick == null ? "" : ": " + nick)), true);
         }
 

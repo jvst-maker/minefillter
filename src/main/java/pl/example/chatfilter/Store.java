@@ -14,13 +14,14 @@ import java.util.Locale;
 
 /** Ustawienia i listy zapisywane w folderze config. */
 final class Store {
-    static final String[] CATEGORIES = {"WULG", "REKLAMA", "INNE"};
+    static final String[] CATEGORIES = {"WULG", "REKLAMA", "INNE", "DOZWOLONE"};
 
     static final List<String> SAVED = new ArrayList<>();
     static final List<String> KEYWORDS = new ArrayList<>(); // słowo|KATEGORIA
     static final List<String> REASONS = new ArrayList<>();  // SKRÓT|pełne zdanie
     static final List<String> VALUES = new ArrayList<>();
     static final List<String> HISTORY = new ArrayList<>();  // data|nick|komenda
+    static final List<String> NOTES = new ArrayList<>();    // nick|notatka
     static boolean sound = true;
 
     static void load() {
@@ -32,9 +33,13 @@ final class Store {
             "REKLAMA|reklamowanie na chacie"));
         read("values", VALUES, List.of("1", "2", "3", "6", "10", "12", "20", "24", "30"));
         read("punishments", HISTORY, List.of());
+        read("notes", NOTES, List.of());
         List<String> options = new ArrayList<>();
         read("options", options, List.of("sound=true"));
         sound = !options.contains("sound=false");
+        for (int i = 0; i < L.CODES.length; i++) {
+            if (options.contains("language=" + L.CODES[i])) L.language = i;
+        }
     }
 
     private static Path file(String name) {
@@ -119,13 +124,40 @@ final class Store {
 
     static void toggleSound() {
         sound = !sound;
-        write("options", List.of("sound=" + sound));
+        saveOptions();
+    }
+
+    static void nextLanguage() {
+        L.language = (L.language + 1) % L.CODES.length;
+        saveOptions();
+    }
+
+    private static void saveOptions() {
+        write("options", List.of("sound=" + sound, "language=" + L.CODES[L.language]));
     }
 
     static void addHistory(String nick, String command) {
         String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
         HISTORY.add(date + "|" + nick + "|/" + command);
         write("punishments", HISTORY);
+    }
+
+    static void removeHistory(int index) {
+        if (index < 0 || index >= HISTORY.size()) return;
+        HISTORY.remove(index);
+        write("punishments", HISTORY);
+    }
+
+    static String note(String nick) {
+        return NOTES.stream().filter(l -> word(l).equalsIgnoreCase(nick))
+            .map(l -> l.split("\\|", 2)).filter(p -> p.length == 2)
+            .map(p -> p[1]).findFirst().orElse("");
+    }
+
+    static void setNote(String nick, String note) {
+        NOTES.removeIf(l -> word(l).equalsIgnoreCase(nick));
+        if (!note.isBlank()) NOTES.add(nick + "|" + note.trim());
+        write("notes", NOTES);
     }
 
     static long punishments(String nick) {

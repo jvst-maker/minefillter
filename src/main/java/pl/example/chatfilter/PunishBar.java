@@ -51,7 +51,7 @@ final class PunishBar {
         bx = box(c, font, (reason.length() > 6 ? reason.substring(0, 6) : reason) + " ▼", bx, y, 46, 2, hits);
         button(c, font, silent ? "§a✔ -h" : "§7✘ -h", bx, y, 28, () -> silent = !silent, hits);
         bx += 30;
-        button(c, font, "§aWYŚLIJ", bx, y, 44,
+        button(c, font, "§a" + L.t("WYŚLIJ"), bx, y, 44,
             () -> Moderation.confirm(parent, nick, command(nick)), hits);
 
         button(c, font, "§cBAN", x + width - 30, y + 18, 30, () -> Moderation.ban(parent, nick), hits);

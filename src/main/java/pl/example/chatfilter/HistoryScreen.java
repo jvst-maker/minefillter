@@ -1,5 +1,6 @@
 package pl.example.chatfilter;
 
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -13,15 +14,16 @@ import java.util.List;
 public class HistoryScreen extends Screen {
     private final Screen parent;
     private int scroll = 0;
+    private final List<Hit> hits = new ArrayList<>(); // przyciski [x]
 
     public HistoryScreen(Screen parent) {
-        super(Text.literal("Historia kar (wysłane komendy)"));
+        super(Text.literal(L.t("Historia kar (wysłane komendy)")));
         this.parent = parent;
     }
 
     @Override
     protected void init() {
-        addDrawableChild(ButtonWidget.builder(Text.literal("Wróć"), b -> close())
+        addDrawableChild(ButtonWidget.builder(Text.literal(L.t("Wróć")), b -> close())
             .dimensions(width / 2 - 50, height - 30, 100, 20).build());
     }
 
@@ -37,13 +39,23 @@ public class HistoryScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
         context.drawText(textRenderer, title, 12, 11, 0xFF404040, false);
         List<OrderedText> lines = new ArrayList<>();
+        List<Integer> owners = new ArrayList<>(); // numer wpisu dla pierwszej linii, inaczej -1
         for (int i = Store.HISTORY.size() - 1; i >= 0; i--) {
-            lines.addAll(textRenderer.wrapLines(Text.literal(format(Store.HISTORY.get(i))), width - 36));
+            int before = lines.size();
+            lines.addAll(textRenderer.wrapLines(Text.literal(format(Store.HISTORY.get(i))), width - 52));
+            for (int j = before; j < lines.size(); j++) owners.add(j == before ? i : -1);
         }
         int visible = Math.max(1, (height - 66) / 10);
         scroll = Math.max(0, Math.min(scroll, lines.size() - visible));
+        hits.clear();
         for (int i = scroll; i < Math.min(lines.size(), scroll + visible); i++) {
-            context.drawTextWithShadow(textRenderer, lines.get(i), 16, 27 + (i - scroll) * 10, 0xFFFFFFFF);
+            int y = 27 + (i - scroll) * 10;
+            int index = owners.get(i);
+            if (index >= 0) {
+                context.drawTextWithShadow(textRenderer, "§c[x]", 14, y, 0xFFFFFFFF);
+                hits.add(new Hit(14, y, textRenderer.getWidth("[x]"), 10, () -> Store.removeHistory(index)));
+            }
+            context.drawTextWithShadow(textRenderer, lines.get(i), 32, y, 0xFFFFFFFF);
         }
     }
 
@@ -54,6 +66,20 @@ public class HistoryScreen extends Screen {
         String date = p[0].replace(" ", ", ");
         String tag = p[2].startsWith("/ban") ? "§c[BAN]" : "§6[MUTE]";
         return "§7[" + date + "] " + tag + " §b<" + p[1] + "> §f" + p[2];
+    }
+
+    @Override
+    public boolean mouseClicked(Click click, boolean doubled) {
+        if (click.button() == 0) {
+            for (Hit hit : hits) {
+                if (hit.contains(click.x(), click.y())) {
+                    hit.action().run();
+                    hits.clear(); // numery wpisów się przesunęły
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(click, doubled);
     }
 
     @Override

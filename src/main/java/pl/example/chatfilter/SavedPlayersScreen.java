@@ -10,7 +10,7 @@ public class SavedPlayersScreen extends Screen {
     private int page = 0;
 
     public SavedPlayersScreen(Screen parent) {
-        super(Text.literal("Zapisani gracze (kliknij, aby usunąć)"));
+        super(Text.literal(L.t("Zapisani gracze (kliknij, aby usunąć)")));
         this.parent = parent;
     }
 
@@ -26,7 +26,12 @@ public class SavedPlayersScreen extends Screen {
             addDrawableChild(ButtonWidget.builder(Text.literal("§c[-]§r " + nick + " §7(" + Store.punishments(nick) + ")"), b -> {
                 Store.removePlayer(nick);
                 clearAndInit();
-            }).dimensions(width / 2 - 105, 28 + (i - page * perPage) * 22, 130, 20).build());
+            }).dimensions(width / 2 - 105, 28 + (i - page * perPage) * 22, 104, 20).build());
+
+            addDrawableChild(ButtonWidget.builder(
+                    Text.literal(Store.note(nick).isEmpty() ? "§7N" : "§bN"),
+                    b -> client.setScreen(new NoteScreen(this, nick)))
+                .dimensions(width / 2 + 1, 28 + (i - page * perPage) * 22, 26, 20).build());
 
             addDrawableChild(ButtonWidget.builder(Text.literal("§eMute"), b -> Moderation.mute(this, nick))
                 .dimensions(width / 2 + 29, 28 + (i - page * perPage) * 22, 36, 20).build());
@@ -34,12 +39,12 @@ public class SavedPlayersScreen extends Screen {
                 .dimensions(width / 2 + 69, 28 + (i - page * perPage) * 22, 36, 20).build());
         }
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Następna strona"), b -> {
+        addDrawableChild(ButtonWidget.builder(Text.literal(L.t("Następna strona")), b -> {
             page = (page + 1) % pages;
             clearAndInit();
         }).dimensions(width / 2 - 105, height - 30, 100, 20).build());
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Wróć"), b -> close())
+        addDrawableChild(ButtonWidget.builder(Text.literal(L.t("Wróć")), b -> close())
             .dimensions(width / 2 + 5, height - 30, 100, 20).build());
     }
 

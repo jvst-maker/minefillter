@@ -4,7 +4,9 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 public class KeywordsScreen extends Screen {
     private final Screen parent;
@@ -13,7 +15,7 @@ public class KeywordsScreen extends Screen {
     private int category = 0;
 
     public KeywordsScreen(Screen parent) {
-        super(Text.literal("Słowa filtra"));
+        super(Text.literal(L.t("Słowa filtra")));
         this.parent = parent;
     }
 
@@ -25,7 +27,7 @@ public class KeywordsScreen extends Screen {
         addDrawableChild(field);
         setInitialFocus(field);
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("§a[+]§r Dodaj"), b -> {
+        addDrawableChild(ButtonWidget.builder(Text.literal("§a[+]§r " + L.t("Dodaj")), b -> {
             Store.addKeywords(field.getText(), Store.CATEGORIES[category]);
             clearAndInit();
         }).dimensions(width / 2 + 49, 24, 56, 20).build());
@@ -48,12 +50,12 @@ public class KeywordsScreen extends Screen {
             }).dimensions(width / 2 - 100, 52 + (i - page * perPage) * 22, 200, 20).build());
         }
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Następna strona"), b -> {
+        addDrawableChild(ButtonWidget.builder(Text.literal(L.t("Następna strona")), b -> {
             page = (page + 1) % pages;
             clearAndInit();
         }).dimensions(width / 2 - 105, height - 30, 100, 20).build());
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Wróć"), b -> close())
+        addDrawableChild(ButtonWidget.builder(Text.literal(L.t("Wróć")), b -> close())
             .dimensions(width / 2 + 5, height - 30, 100, 20).build());
     }
 
@@ -71,7 +73,19 @@ public class KeywordsScreen extends Screen {
     }
 
     @Override
+    public boolean keyPressed(KeyInput input) {
+        if (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) {
+            Store.addKeywords(field.getText(), Store.CATEGORIES[category]);
+            field.setText("");
+            clearAndInit();
+            return true;
+        }
+        return super.keyPressed(input);
+    }
+
+    @Override
     public void close() {
+        Store.addKeywords(field.getText(), Store.CATEGORIES[category]);
         client.setScreen(parent);
     }
 }

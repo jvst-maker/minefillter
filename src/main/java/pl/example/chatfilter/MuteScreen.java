@@ -18,7 +18,7 @@ public class MuteScreen extends Screen {
     private final List<Hit> listHits = new ArrayList<>();
 
     public MuteScreen(Screen parent, String nick) {
-        super(Text.literal("Kara: " + nick));
+        super(Text.literal(L.t("Kara: ") + nick));
         this.parent = parent;
         this.nick = nick;
         this.bar = new PunishBar(nick, null);
@@ -29,7 +29,7 @@ public class MuteScreen extends Screen {
 
     @Override
     protected void init() {
-        addDrawableChild(ButtonWidget.builder(Text.literal("Wróć"), b -> close())
+        addDrawableChild(ButtonWidget.builder(Text.literal(L.t("Wróć")), b -> close())
             .dimensions(width / 2 - 50, height / 2 + 30, 100, 20).build());
     }
 

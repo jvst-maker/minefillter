@@ -25,6 +25,6 @@ final class Moderation {
                 Store.addHistory(nick, command);
             }
             client.setScreen(parent);
-        }, Text.literal("Na pewno?"), Text.literal("/" + command)));
+        }, Text.literal(L.t("Na pewno?")), Text.literal("/" + command)));
     }
 }
