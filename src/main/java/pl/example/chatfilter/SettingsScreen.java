@@ -20,8 +20,14 @@ public class SettingsScreen extends Screen {
     protected void init() {
         int x = width / 2 - 150;
 
-        add(Text.literal(L.t("Dźwięk i powiadomienie: ") + (Store.sound ? "§a" + L.t("WŁ") : "§c" + L.t("WYŁ"))), x, 22, 300, () -> {
+        add(Text.literal(L.t("Dźwięk: ") + (Store.sound ? "§a" + L.t("WŁ") : "§c" + L.t("WYŁ"))), x, 22, 148, () -> {
             Store.toggleSound();
+            clearAndInit();
+        });
+
+        add(Text.literal(L.t("Łapanie linków: ") + (Store.links ? "§a" + L.t("WŁ") : "§c" + L.t("WYŁ"))),
+                x + 152, 22, 148, () -> {
+            Store.toggleLinks();
             clearAndInit();
         });
 

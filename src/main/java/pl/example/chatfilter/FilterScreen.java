@@ -47,7 +47,7 @@ public class FilterScreen extends Screen {
         });
         addDrawableChild(search);
 
-        button(L.t("Język") + ": " + L.CODES[L.language], left() + panelWidth() - 98, 5, 90, () -> {
+        button(L.t("Język") + ": " + L.CODES[L.language], left() + panelWidth() - 98, 8, 90, () -> {
             Store.nextLanguage();
             client.setScreen(new FilterScreen());
         });
@@ -68,7 +68,7 @@ public class FilterScreen extends Screen {
 
     private void button(String label, int x, int y, int w, Runnable action) {
         addDrawableChild(ButtonWidget.builder(Text.literal(label), b -> action.run())
-            .dimensions(x, y, w, y < 20 ? 14 : 20).build());
+            .dimensions(x, y, w, y < 20 ? 12 : 20).build());
     }
 
     private List<ChatFilter.Entry> visibleEntries() {

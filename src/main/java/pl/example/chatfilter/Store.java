@@ -23,6 +23,7 @@ final class Store {
     static final List<String> HISTORY = new ArrayList<>();  // data|nick|komenda
     static final List<String> NOTES = new ArrayList<>();    // nick|notatka
     static boolean sound = true;
+    static boolean links = false; // łapanie linków, domyślnie wyłączone
 
     static void load() {
         read("players", SAVED, List.of());
@@ -37,6 +38,7 @@ final class Store {
         List<String> options = new ArrayList<>();
         read("options", options, List.of("sound=true"));
         sound = !options.contains("sound=false");
+        links = options.contains("links=true");
         for (int i = 0; i < L.CODES.length; i++) {
             if (options.contains("language=" + L.CODES[i])) L.language = i;
         }
@@ -127,13 +129,18 @@ final class Store {
         saveOptions();
     }
 
+    static void toggleLinks() {
+        links = !links;
+        saveOptions();
+    }
+
     static void nextLanguage() {
         L.language = (L.language + 1) % L.CODES.length;
         saveOptions();
     }
 
     private static void saveOptions() {
-        write("options", List.of("sound=" + sound, "language=" + L.CODES[L.language]));
+        write("options", List.of("sound=" + sound, "links=" + links, "language=" + L.CODES[L.language]));
     }
 
     static void addHistory(String nick, String command) {

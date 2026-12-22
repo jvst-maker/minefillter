@@ -104,11 +104,11 @@ public class ChatFilter implements ClientModInitializer {
         RECENT.add(raw);
         if (RECENT.size() > 20) RECENT.remove(0);
 
-        // helpop zawsze, potem linki, na końcu słowa z listy
+        // tylko helpop i słowa z listy filtra
         String found = null;
         if (raw.toLowerCase(Locale.ROOT).contains("helpop")) {
             found = "HELPOP";
-        } else if (Links.found(raw, Store.KEYWORDS.stream()
+        } else if (Store.links && Links.found(raw, Store.KEYWORDS.stream()
                 .filter(l -> Store.category(l).equals("DOZWOLONE")).map(Store::word).toList())) {
             found = "REKLAMA";
         } else {

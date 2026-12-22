@@ -30,6 +30,8 @@ final class L {
         {"Data", "Date", "Datum", "Date", "Fecha", "Data"},
         {"Wiadomość", "Message", "Nachricht", "Message", "Mensaje", "Messaggio"},
         {"Ostatnia kara", "Last punishment", "Letzte Strafe", "Dernière sanction", "Última sanción", "Ultima sanzione"},
+        {"Dźwięk: ", "Sound: ", "Ton: ", "Son : ", "Sonido: ", "Suono: "},
+        {"Łapanie linków: ", "Links: ", "Links: ", "Liens : ", "Enlaces: ", "Link: "},
         {"Dźwięk i powiadomienie: ", "Sound and alert: ", "Ton und Hinweis: ", "Son et alerte : ", "Sonido y aviso: ", "Suono e avviso: "},
         {"WŁ", "ON", "AN", "OUI", "SÍ", "SÌ"},
         {"WYŁ", "OFF", "AUS", "NON", "NO", "NO"},
