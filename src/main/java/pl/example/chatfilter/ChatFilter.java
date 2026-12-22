@@ -129,7 +129,7 @@ public class ChatFilter implements ClientModInitializer {
         // tylko helpop i słowa z listy filtra
         String found = null;
         // konsola: tylko wiadomości serwera, nigdy czat podpisany przez gracza
-        if (sender == null && Clean.fromConsole(raw)) {
+        if (sender == null && (Clean.fromConsole(raw) || Clean.punishment(raw))) {
             found = "KONSOLA";
         } else if (raw.toLowerCase(Locale.ROOT).contains("helpop")) {
             found = "HELPOP";
