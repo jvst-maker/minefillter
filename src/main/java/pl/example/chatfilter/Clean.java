@@ -32,6 +32,14 @@ final class Clean {
     private static final Pattern SYSTEM = Pattern.compile(
         "\\s*(?:ban|mute|kick|kara|kary|system|konsola|console)\\s*", FLAGS);
 
+    private static final Pattern DETAIL = Pattern.compile(
+        "\\s*(?:[└├╚╠]|(?:L\\s+)?(?:Powód|Wygasa|Czas trwania)\\s*:).*", FLAGS | Pattern.DOTALL);
+
+    /** Linia ze szczegółami kary. */
+    static boolean detail(String raw) {
+        return DETAIL.matcher(raw).matches();
+    }
+
     static boolean punishment(String raw) {
         String text = sector(raw).replaceAll("\\[[^\\]]*\\]", " ");
         int arrow = text.indexOf('»');

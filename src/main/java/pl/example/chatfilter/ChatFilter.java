@@ -31,8 +31,9 @@ import java.util.regex.Pattern;
 
 public class ChatFilter implements ClientModInitializer {
     public static final class Entry {
-        final Text text;
-        final String nick, raw, category;
+        Text text; // kara dostaje kolejne linie (Powód, Wygasa)
+        String raw;
+        final String nick, category;
         final LocalDate date = LocalDate.now();
         boolean done; // helpop załatwiony
         final List<String> before = new ArrayList<>();
@@ -48,6 +49,8 @@ public class ChatFilter implements ClientModInitializer {
 
     public static final List<Entry> MESSAGES = new ArrayList<>();
     private static final List<String> RECENT = new ArrayList<>(); // ostatnie linie czatu
+    private static Entry punishEntry; // ostatnia kara, do której dochodzą szczegóły
+    private static long punishTime;
     private static final List<Entry> WAITING = new ArrayList<>(); // czekają na dalsze linie
 
     @Override
@@ -123,6 +126,17 @@ public class ChatFilter implements ClientModInitializer {
         RECENT.add(raw);
         if (RECENT.size() > 20) RECENT.remove(0);
 
+        // "└ Powód: ..." i "└ Wygasa: ..." należą do kary powyżej, nie są osobnym wpisem
+        if (sender == null && punishEntry != null && System.currentTimeMillis() - punishTime < 2000
+                && Clean.detail(raw)) {
+            if (!punishEntry.after.isEmpty()) punishEntry.after.remove(punishEntry.after.size() - 1);
+            punishEntry.text = punishEntry.text.copy().append("\n").append(msg);
+            punishEntry.raw += "\n" + raw;
+            save(raw);
+            return;
+        }
+        punishEntry = null; // inna wiadomość kończy blok kary
+
         // ogłoszenia serwera o zakupach; wiadomości graczy (z "»") nigdy nie są pomijane
         if (Store.hideShop && sender == null && !raw.contains("»") && isShopMessage(raw)) return;
 
@@ -173,11 +187,16 @@ public class ChatFilter implements ClientModInitializer {
         String time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
 
         String head = "§7[" + time + "]" + (nick == null ? "" : " §a[+]")
-            + " " + color + "[" + category + "]" + (nick == null || text.contains(nick) ? "" : " §b<" + nick + ">") + " §r";
+            + " " + color + "[" + category + "]" + (nick == null || text.contains(nick) ? "" : " §b<" + nick + ">") + " §r"
+            + (category.equals("KONSOLA") ? "\n" : ""); // blok jak na czacie
         Entry entry = new Entry(Text.literal(head).append(msg), nick, text, category);
         entry.before.addAll(before);
         MESSAGES.add(entry);
         WAITING.add(entry);
+        if (category.equals("KONSOLA") && Clean.punishment(raw)) {
+            punishEntry = entry;
+            punishTime = System.currentTimeMillis();
+        }
         // konsola ma własny limit, żeby nie wypychała HelpOpów i czatu
         boolean console = category.equals("KONSOLA");
         var same = MESSAGES.stream().filter(e -> e.category.equals("KONSOLA") == console).toList();
