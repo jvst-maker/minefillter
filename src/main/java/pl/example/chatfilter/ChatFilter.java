@@ -31,6 +31,7 @@ public class ChatFilter implements ClientModInitializer {
         final Text text;
         final String nick, raw, category;
         final LocalDate date = LocalDate.now();
+        boolean done; // helpop załatwiony
         final List<String> before = new ArrayList<>();
         final List<String> after = new ArrayList<>();
 

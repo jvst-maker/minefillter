@@ -228,6 +228,16 @@ final class Store {
         write("notes", NOTES);
     }
 
+    /** Zapisuje historię kar do pliku w folderze gry i zwraca jego nazwę. */
+    static String exportHistory() throws IOException {
+        String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
+        Path dir = FabricLoader.getInstance().getGameDir().resolve("chatfilter-export");
+        Files.createDirectories(dir);
+        String name = "historia-" + stamp + ".txt";
+        Files.write(dir.resolve(name), HISTORY.stream().map(l -> l.replace("|", "  ")).toList());
+        return name;
+    }
+
     static long punishments(String nick) {
         return HISTORY.stream().map(l -> l.split("\\|", 3))
             .filter(p -> p.length == 3 && p[1].equalsIgnoreCase(nick)).count();

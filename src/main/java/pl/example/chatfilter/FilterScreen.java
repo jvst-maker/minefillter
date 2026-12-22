@@ -18,6 +18,7 @@ public class FilterScreen extends Screen {
     private PunishBar bar = new PunishBar(null, null);
     private TextFieldWidget search;
     private String query = "";
+    private boolean helpopTab = false;
     private final List<Hit> hits = new ArrayList<>();
     private final List<Hit> listHits = new ArrayList<>();
 
@@ -52,6 +53,12 @@ public class FilterScreen extends Screen {
             client.setScreen(new FilterScreen());
         });
 
+        // zakładki
+        long waiting = ChatFilter.MESSAGES.stream()
+            .filter(e -> e.category.equals("HELPOP") && !e.done).count();
+        button((helpopTab ? "" : "§e") + L.t("Czat"), left() + 8, 8, 70, () -> showTab(false));
+        button((helpopTab ? "§e" : "") + "HelpOp (" + waiting + ")", left() + 80, 8, 90, () -> showTab(true));
+
         int w = (panelWidth() - 20) / 3;
         int x = left() + 8;
         button(L.t("Zapisani gracze"), x, height - 52, w, () -> client.setScreen(new SavedPlayersScreen(this)));
@@ -66,6 +73,14 @@ public class FilterScreen extends Screen {
         button(L.t("Zamknij"), x + 2 * w + 4, height - 30, w, this::close);
     }
 
+    private void showTab(boolean helpop) {
+        helpopTab = helpop;
+        expanded = null;
+        scroll = 0;
+        bar.closeList();
+        clearAndInit();
+    }
+
     private void button(String label, int x, int y, int w, Runnable action) {
         addDrawableChild(ButtonWidget.builder(Text.literal(label), b -> action.run())
             .dimensions(x, y, w, y < 20 ? 12 : 20).build());
@@ -74,6 +89,7 @@ public class FilterScreen extends Screen {
     private List<ChatFilter.Entry> visibleEntries() {
         String q = query.toLowerCase(Locale.ROOT);
         return ChatFilter.MESSAGES.stream()
+            .filter(e -> e.category.equals("HELPOP") == helpopTab)
             .filter(e -> q.isEmpty() || e.raw.toLowerCase(Locale.ROOT).contains(q)
                 || (e.nick != null && e.nick.toLowerCase(Locale.ROOT).contains(q)))
             .toList();
@@ -82,7 +98,6 @@ public class FilterScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.drawText(textRenderer, title, left() + 8, 11, 0xFF404040, false);
         hits.clear();
         listHits.clear();
 
@@ -95,7 +110,7 @@ public class FilterScreen extends Screen {
         List<List<OrderedText>> wrapped = new ArrayList<>();
         int total = 0;
         for (ChatFilter.Entry entry : entries) {
-            List<OrderedText> lines = textRenderer.wrapLines(entry.text, w - 22);
+            List<OrderedText> lines = textRenderer.wrapLines(entry.text, w - (helpopTab ? 62 : 44));
             wrapped.add(lines);
             total += lines.size() * 10 + 4 + (entry == expanded ? PunishBar.HEIGHT + 12 : 0);
         }
@@ -114,7 +129,28 @@ public class FilterScreen extends Screen {
                 int px = x + textRenderer.getWidth(raw.substring(0, plus).replaceAll("§.", ""));
                 hits.add(new Hit(px, y, textRenderer.getWidth("[+]"), 10, () -> {
                     Store.savePlayer(entry.nick);
+                    client.keyboard.setClipboard(entry.nick); // nick także do schowka
                 }));
+            }
+            // [x] usuwa wiadomość z okna
+            int rx = x + w - (helpopTab ? 56 : 38);
+            context.drawTextWithShadow(textRenderer, "§c[x]", rx, y, 0xFFFFFFFF);
+            if (y >= top && y + 10 <= bottom) {
+                hits.add(new Hit(rx, y, textRenderer.getWidth("[x]"), 10, () -> {
+                    ChatFilter.MESSAGES.remove(entry); // Entry porównywane po referencji
+                    if (expanded == entry) expanded = null;
+                    clearAndInit(); // odświeża licznik HelpOp
+                }));
+            }
+            if (helpopTab) {
+                int dx = x + w - 38;
+                context.drawTextWithShadow(textRenderer, entry.done ? "§a[✔]" : "§7[  ]", dx, y, 0xFFFFFFFF);
+                if (y >= top && y + 10 <= bottom) {
+                    hits.add(new Hit(dx, y, 18, 10, () -> {
+                        entry.done = !entry.done;
+                        clearAndInit(); // odświeża licznik na zakładce
+                    }));
+                }
             }
             if (entry.nick != null) {
                 int ax = x + w - 18;
