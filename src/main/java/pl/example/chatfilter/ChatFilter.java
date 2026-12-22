@@ -84,6 +84,18 @@ public class ChatFilter implements ClientModInitializer {
         return best;
     }
 
+    // słowo stojące tuż przed pierwszym ">" lub "»", po usunięciu rang w [ ]
+    private static String authorBeforeArrow(String raw) {
+        String text = raw.replaceAll("\\[[^\\]]*\\]", " ");
+        int end = -1;
+        for (int i = 0; i < text.length() && end < 0; i++) {
+            if (text.charAt(i) == '>' || text.charAt(i) == '»') end = i;
+        }
+        if (end < 0) return null;
+        var m = Pattern.compile("([A-Za-z0-9_]{3,16})\\s*$").matcher(text.substring(0, end));
+        return m.find() ? m.group(1) : null;
+    }
+
     // Gdy nicku nie ma na liście: ostatnie słowo przed ":", "»" lub ">", z pominięciem rang w [ ]
     private static String guessNick(String raw) {
         String text = raw.replaceAll("§.", "").replaceAll("\\[[^\\]]*\\]", " ");
@@ -124,8 +136,16 @@ public class ChatFilter implements ClientModInitializer {
         }
         if (found == null) return;
 
-        String nick = sender != null ? sender : findNick(raw);
-        if (nick == null) nick = guessNick(raw);
+        // autor: nadawca z gry, potem słowo przed ">" lub "»"; nicki z treści się nie liczą
+        String nick = sender;
+        if (nick == null) {
+            if (raw.indexOf('>') >= 0 || raw.indexOf('»') >= 0) {
+                nick = authorBeforeArrow(raw);
+            } else {
+                nick = findNick(raw);
+                if (nick == null) nick = guessNick(raw);
+            }
+        }
         String category = found;
         String color = category.equals("WULG") ? "§c" : category.equals("REKLAMA") ? "§6"
             : category.equals("HELPOP") ? "§d" : "§e";
