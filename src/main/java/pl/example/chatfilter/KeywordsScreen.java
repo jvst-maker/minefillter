@@ -10,6 +10,7 @@ public class KeywordsScreen extends Screen {
     private final Screen parent;
     private TextFieldWidget field;
     private int page = 0;
+    private int category = 0;
 
     public KeywordsScreen(Screen parent) {
         super(Text.literal("Słowa filtra"));
@@ -20,23 +21,29 @@ public class KeywordsScreen extends Screen {
     protected void init() {
         field = new TextFieldWidget(textRenderer, width / 2 - 105, 24, 150, 20, title);
         field.setMaxLength(512);
+        field.setWidth(92);
         addDrawableChild(field);
         setInitialFocus(field);
 
         addDrawableChild(ButtonWidget.builder(Text.literal("§a[+]§r Dodaj"), b -> {
-            ChatFilter.addKeywords(field.getText());
+            Store.addKeywords(field.getText(), Store.CATEGORIES[category]);
             clearAndInit();
         }).dimensions(width / 2 + 49, 24, 56, 20).build());
 
+        addDrawableChild(ButtonWidget.builder(Text.literal(Store.CATEGORIES[category]), b -> {
+            category = (category + 1) % Store.CATEGORIES.length;
+            b.setMessage(Text.literal(Store.CATEGORIES[category]));
+        }).dimensions(width / 2 - 10, 24, 56, 20).build());
+
         int perPage = Math.max(1, (height - 86) / 22);
-        int pages = Math.max(1, (ChatFilter.KEYWORDS.size() + perPage - 1) / perPage);
+        int pages = Math.max(1, (Store.KEYWORDS.size() + perPage - 1) / perPage);
         page = Math.min(page, pages - 1);
 
-        int end = Math.min(ChatFilter.KEYWORDS.size(), (page + 1) * perPage);
+        int end = Math.min(Store.KEYWORDS.size(), (page + 1) * perPage);
         for (int i = page * perPage; i < end; i++) {
-            String word = ChatFilter.KEYWORDS.get(i);
-            addDrawableChild(ButtonWidget.builder(Text.literal("§c[-]§r " + word), b -> {
-                ChatFilter.removeKeyword(word);
+            String word = Store.KEYWORDS.get(i);
+            addDrawableChild(ButtonWidget.builder(Text.literal("§c[-]§r " + Store.word(word) + " §7" + Store.category(word)), b -> {
+                Store.removeKeyword(word);
                 clearAndInit();
             }).dimensions(width / 2 - 100, 52 + (i - page * perPage) * 22, 200, 20).build());
         }

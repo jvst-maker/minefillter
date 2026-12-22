@@ -12,11 +12,9 @@ import java.util.function.Consumer;
 /** Poziomy pasek: /mute nick [wartość] [jednostka] [powód] [-h] [WYŚLIJ] */
 final class PunishBar {
     static final int HEIGHT = 40;
-    private static final String[] VALUES = {"1", "2", "3", "6", "10", "12", "20", "24", "30"};
     private static final String[] UNITS = {"m", "h", "d"};
-    private static final String[] REASONS = {"VC", "CHAT"};
 
-    private String value = "1";
+    private String value = "10";
     private String unit = "m";
     private String reason = "CHAT";
     private boolean silent = true;
@@ -24,13 +22,22 @@ final class PunishBar {
     private int open = -1; // która lista jest rozwinięta
     private int boxX, boxY, boxW;
 
+    /** Czas rośnie z liczbą kar, powód wynika z kategorii. */
+    PunishBar(String nick, String category) {
+        long count = nick == null ? 0 : Store.punishments(nick);
+        if (count == 1) value = "30";
+        if (count == 2) { value = "1"; unit = "h"; }
+        if (count >= 3) { value = "6"; unit = "h"; }
+        if ("REKLAMA".equals(category)) reason = "REKLAMA";
+    }
+
     boolean isOpen() { return open >= 0; }
     void closeList() { open = -1; }
 
     private String command(String nick) {
-        String text = reason.equals("VC")
-            ? "nieodpowiednie zachowanie na chacie głosowym"
-            : "nieodpowiednie zachowanie na chacie";
+        String line = Store.REASONS.stream().filter(r -> Store.word(r).equals(reason))
+            .findFirst().orElse(Store.REASONS.get(0));
+        String text = Store.category(line); // część po "|" to pełne zdanie
         return "mute " + nick + " " + value + " " + unit + " " + text + (silent ? " -h" : "");
     }
 
@@ -41,7 +48,7 @@ final class PunishBar {
         int bx = x + font.getWidth(start) + 4;
         bx = box(c, font, value + " ▼", bx, y, 30, 0, hits);
         bx = box(c, font, unit + " ▼", bx, y, 24, 1, hits);
-        bx = box(c, font, reason + " ▼", bx, y, 42, 2, hits);
+        bx = box(c, font, (reason.length() > 6 ? reason.substring(0, 6) : reason) + " ▼", bx, y, 46, 2, hits);
         button(c, font, silent ? "§a✔ -h" : "§7✘ -h", bx, y, 28, () -> silent = !silent, hits);
         bx += 30;
         button(c, font, "§aWYŚLIJ", bx, y, 44,
@@ -77,7 +84,8 @@ final class PunishBar {
     /** Rysowana na końcu, żeby była nad resztą okna. */
     void drawList(DrawContext c, TextRenderer font, int screenHeight, List<Hit> hits) {
         if (open < 0) return;
-        String[] options = open == 0 ? VALUES : open == 1 ? UNITS : REASONS;
+        String[] options = open == 0 ? Store.VALUES.toArray(String[]::new) : open == 1 ? UNITS
+            : Store.REASONS.stream().map(Store::word).toArray(String[]::new);
         Consumer<String> pick = open == 0 ? v -> value = v
             : open == 1 ? v -> unit = v : v -> reason = v;
 

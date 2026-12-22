@@ -1,0 +1,90 @@
+package pl.example.chatfilter;
+
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.text.Text;
+
+/** Dźwięk, lista czasów i powody kar. */
+public class SettingsScreen extends Screen {
+    private final Screen parent;
+    private int page = 0;
+
+    public SettingsScreen(Screen parent) {
+        super(Text.literal("Ustawienia"));
+        this.parent = parent;
+    }
+
+    @Override
+    protected void init() {
+        int x = width / 2 - 150;
+
+        add(Text.literal("Dźwięk i powiadomienie: " + (Store.sound ? "§aWŁ" : "§cWYŁ")), x, 22, 300, () -> {
+            Store.toggleSound();
+            clearAndInit();
+        });
+
+        TextFieldWidget values = field(x, 46, 236, "Czasy, np. 1,5,10,30");
+        values.setText(String.join(",", Store.VALUES));
+        add(Text.literal("Zapisz"), x + 240, 46, 60, () -> {
+            Store.setValues(values.getText());
+            clearAndInit();
+        });
+
+        TextFieldWidget shortName = field(x, 70, 56, "Skrót");
+        shortName.setMaxLength(10);
+        TextFieldWidget text = field(x + 60, 70, 176, "Pełne zdanie powodu");
+        add(Text.literal("§a[+]§r Dodaj"), x + 240, 70, 60, () -> {
+            Store.addReason(shortName.getText(), text.getText());
+            clearAndInit();
+        });
+
+        int perPage = Math.max(1, (height - 128) / 22);
+        int pages = Math.max(1, (Store.REASONS.size() + perPage - 1) / perPage);
+        page = page % pages;
+        int end = Math.min(Store.REASONS.size(), (page + 1) * perPage);
+        for (int i = page * perPage; i < end; i++) {
+            String line = Store.REASONS.get(i);
+            String label = "§c[-]§r " + Store.word(line) + ": " + Store.category(line);
+            add(Text.literal(label), x, 96 + (i - page * perPage) * 22, 300, () -> {
+                Store.removeReason(line);
+                clearAndInit();
+            });
+        }
+
+        add(Text.literal("Następna strona"), width / 2 - 105, height - 28, 100, () -> {
+            page++;
+            clearAndInit();
+        });
+        add(Text.literal("Wróć"), width / 2 + 5, height - 28, 100, this::close);
+    }
+
+    private TextFieldWidget field(int x, int y, int w, String hint) {
+        TextFieldWidget field = new TextFieldWidget(textRenderer, x, y, w, 20, Text.literal(hint));
+        field.setMaxLength(100);
+        field.setPlaceholder(Text.literal(hint));
+        return addDrawableChild(field);
+    }
+
+    private void add(Text label, int x, int y, int w, Runnable action) {
+        addDrawableChild(ButtonWidget.builder(label, b -> action.run()).dimensions(x, y, w, 20).build());
+    }
+
+    @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        super.renderBackground(context, mouseX, mouseY, delta);
+        McPanel.panel(context, width / 2 - 158, 4, 316, height - 8);
+    }
+
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        super.render(context, mouseX, mouseY, delta);
+        context.drawText(textRenderer, title, width / 2 - 150, 10, 0xFF404040, false);
+    }
+
+    @Override
+    public void close() {
+        client.setScreen(parent);
+    }
+}

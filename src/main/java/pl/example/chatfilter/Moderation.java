@@ -22,6 +22,7 @@ final class Moderation {
         client.setScreen(new ConfirmScreen(yes -> {
             if (yes && client.getNetworkHandler() != null) {
                 client.getNetworkHandler().sendChatCommand(command);
+                Store.addHistory(nick, command);
             }
             client.setScreen(parent);
         }, Text.literal("Na pewno?"), Text.literal("/" + command)));

@@ -4,16 +4,20 @@ import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class FilterScreen extends Screen {
     private int scroll = 0; // o ile pikseli przewinięto od dołu
     private ChatFilter.Entry expanded; // wiadomość z rozwiniętym paskiem
-    private PunishBar bar = new PunishBar();
+    private PunishBar bar = new PunishBar(null, null);
+    private TextFieldWidget search;
+    private String query = "";
     private final List<Hit> hits = new ArrayList<>();
     private final List<Hit> listHits = new ArrayList<>();
 
@@ -28,27 +32,46 @@ public class FilterScreen extends Screen {
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
         super.renderBackground(context, mouseX, mouseY, delta);
         McPanel.panel(context, left(), 4, panelWidth(), height - 8);
-        McPanel.slot(context, left() + 6, 22, panelWidth() - 12, height - 58);
+        McPanel.slot(context, left() + 6, 38, panelWidth() - 12, height - 96);
     }
 
     @Override
     protected void init() {
-        addDrawableChild(ButtonWidget.builder(Text.literal("Słowa filtra"),
-                b -> client.setScreen(new KeywordsScreen(this)))
-            .dimensions(left() + panelWidth() - 88, 6, 80, 14).build());
+        search = new TextFieldWidget(textRenderer, left() + 7, 21, panelWidth() - 14, 15, title);
+        search.setPlaceholder(Text.literal("Szukaj po nicku lub słowie..."));
+        search.setText(query);
+        search.setChangedListener(value -> {
+            query = value;
+            scroll = 0;
+            expanded = null;
+        });
+        addDrawableChild(search);
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Wyczyść"), b -> {
+        int w = (panelWidth() - 20) / 3;
+        int x = left() + 8;
+        button("Zapisani gracze", x, height - 52, w, () -> client.setScreen(new SavedPlayersScreen(this)));
+        button("Słowa filtra", x + w + 2, height - 52, w, () -> client.setScreen(new KeywordsScreen(this)));
+        button("Historia kar", x + 2 * w + 4, height - 52, w, () -> client.setScreen(new HistoryScreen(this)));
+        button("Ustawienia", x, height - 30, w, () -> client.setScreen(new SettingsScreen(this)));
+        button("Wyczyść", x + w + 2, height - 30, w, () -> {
             ChatFilter.clearHistory();
             expanded = null;
             scroll = 0;
-        }).dimensions(width / 2 - 155, height - 30, 100, 20).build());
+        });
+        button("Zamknij", x + 2 * w + 4, height - 30, w, this::close);
+    }
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Zapisani gracze"),
-                b -> client.setScreen(new SavedPlayersScreen(this)))
-            .dimensions(width / 2 - 50, height - 30, 100, 20).build());
+    private void button(String label, int x, int y, int w, Runnable action) {
+        addDrawableChild(ButtonWidget.builder(Text.literal(label), b -> action.run())
+            .dimensions(x, y, w, 20).build());
+    }
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Zamknij"), b -> close())
-            .dimensions(width / 2 + 55, height - 30, 100, 20).build());
+    private List<ChatFilter.Entry> visibleEntries() {
+        String q = query.toLowerCase(Locale.ROOT);
+        return ChatFilter.MESSAGES.stream()
+            .filter(e -> q.isEmpty() || e.raw.toLowerCase(Locale.ROOT).contains(q)
+                || (e.nick != null && e.nick.toLowerCase(Locale.ROOT).contains(q)))
+            .toList();
     }
 
     @Override
@@ -60,13 +83,16 @@ public class FilterScreen extends Screen {
 
         int x = left() + 10;
         int w = panelWidth() - 20;
-        int top = 24;
-        int bottom = height - 38;
+        int top = 40;
+        int bottom = height - 60;
+        List<ChatFilter.Entry> entries = visibleEntries();
 
         List<List<OrderedText>> wrapped = new ArrayList<>();
         int total = 0;
-        for (ChatFilter.Entry entry : ChatFilter.MESSAGES) {
-            List<OrderedText> lines = textRenderer.wrapLines(entry.text(), w - 22);
+        for (ChatFilter.Entry entry : entries) {
+            long count = entry.nick == null ? 0 : Store.punishments(entry.nick);
+            List<OrderedText> lines = textRenderer.wrapLines(count == 0 ? entry.text
+                : entry.text.copy().append(" §d(" + (count + 1) + ". wykroczenie)"), w - 22);
             wrapped.add(lines);
             total += lines.size() * 10 + 4 + (entry == expanded ? PunishBar.HEIGHT : 0);
         }
@@ -75,29 +101,35 @@ public class FilterScreen extends Screen {
 
         context.enableScissor(left() + 7, top - 1, left() + panelWidth() - 7, bottom + 1);
         for (int i = 0; i < wrapped.size(); i++) {
-            ChatFilter.Entry entry = ChatFilter.MESSAGES.get(i);
+            ChatFilter.Entry entry = entries.get(i);
             List<OrderedText> lines = wrapped.get(i);
 
             // [+] stoi zaraz po godzinie
-            String raw = entry.text().getString();
+            String raw = entry.text.getString();
             int plus = raw.indexOf("[+]");
             if (plus >= 0 && y >= top && y + 10 <= bottom) {
                 int px = x + textRenderer.getWidth(raw.substring(0, plus).replaceAll("§.", ""));
                 hits.add(new Hit(px, y, textRenderer.getWidth("[+]"), 10, () -> {
-                    if (entry.nick() == null) client.setScreen(new AddPlayerScreen(this));
-                    else ChatFilter.savePlayer(entry.nick());
+                    Store.savePlayer(entry.nick);
                 }));
             }
-            if (entry.nick() != null) {
+            if (entry.nick != null) {
                 int ax = x + w - 18;
                 context.drawTextWithShadow(textRenderer, entry == expanded ? "§e[/\\]" : "§e[\\/]",
                     ax, y, 0xFFFFFFFF);
                 if (y >= top && y + 10 <= bottom) {
                     hits.add(new Hit(ax, y, 18, 10, () -> {
                         expanded = expanded == entry ? null : entry;
-                        bar = new PunishBar();
+                        bar = new PunishBar(entry.nick, entry.category);
                     }));
                 }
+            }
+            // klik w treść otwiera kontekst (dodany po [+] i [\/], więc ma niższy priorytet)
+            int clickTop = Math.max(y, top);
+            int clickHeight = Math.min(y + lines.size() * 10, bottom) - clickTop;
+            if (clickHeight > 0) {
+                hits.add(new Hit(x, clickTop, w - 20, clickHeight,
+                    () -> client.setScreen(new ContextScreen(this, entry))));
             }
             for (OrderedText line : lines) {
                 context.drawTextWithShadow(textRenderer, line, x, y, 0xFFFFFFFF);
@@ -105,7 +137,7 @@ public class FilterScreen extends Screen {
             }
             if (entry == expanded) {
                 if (y >= top && y + PunishBar.HEIGHT <= bottom) {
-                    bar.draw(context, textRenderer, this, entry.nick(), x, y + 2, w, hits);
+                    bar.draw(context, textRenderer, this, entry.nick, x, y + 2, w, hits);
                 } else {
                     bar.closeList();
                 }

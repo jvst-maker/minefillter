@@ -17,14 +17,14 @@ public class SavedPlayersScreen extends Screen {
     @Override
     protected void init() {
         int perPage = Math.max(1, (height - 62) / 22);
-        int pages = Math.max(1, (ChatFilter.SAVED.size() + perPage - 1) / perPage);
+        int pages = Math.max(1, (Store.SAVED.size() + perPage - 1) / perPage);
         page = Math.min(page, pages - 1);
 
-        int end = Math.min(ChatFilter.SAVED.size(), (page + 1) * perPage);
+        int end = Math.min(Store.SAVED.size(), (page + 1) * perPage);
         for (int i = page * perPage; i < end; i++) {
-            String nick = ChatFilter.SAVED.get(i);
-            addDrawableChild(ButtonWidget.builder(Text.literal("§c[-]§r " + nick), b -> {
-                ChatFilter.removePlayer(nick);
+            String nick = Store.SAVED.get(i);
+            addDrawableChild(ButtonWidget.builder(Text.literal("§c[-]§r " + nick + " §7(" + Store.punishments(nick) + ")"), b -> {
+                Store.removePlayer(nick);
                 clearAndInit();
             }).dimensions(width / 2 - 105, 28 + (i - page * perPage) * 22, 130, 20).build());
 

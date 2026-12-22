@@ -13,7 +13,7 @@ import java.util.List;
 public class MuteScreen extends Screen {
     private final Screen parent;
     private final String nick;
-    private final PunishBar bar = new PunishBar();
+    private final PunishBar bar;
     private final List<Hit> hits = new ArrayList<>();
     private final List<Hit> listHits = new ArrayList<>();
 
@@ -21,6 +21,7 @@ public class MuteScreen extends Screen {
         super(Text.literal("Kara: " + nick));
         this.parent = parent;
         this.nick = nick;
+        this.bar = new PunishBar(nick, null);
     }
 
     private int panelWidth() { return Math.min(360, width - 4); }

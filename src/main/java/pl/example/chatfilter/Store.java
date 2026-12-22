@@ -1,0 +1,135 @@
+package pl.example.chatfilter;
+
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+
+/** Ustawienia i listy zapisywane w folderze config. */
+final class Store {
+    static final String[] CATEGORIES = {"WULG", "REKLAMA", "INNE"};
+
+    static final List<String> SAVED = new ArrayList<>();
+    static final List<String> KEYWORDS = new ArrayList<>(); // słowo|KATEGORIA
+    static final List<String> REASONS = new ArrayList<>();  // SKRÓT|pełne zdanie
+    static final List<String> VALUES = new ArrayList<>();
+    static final List<String> HISTORY = new ArrayList<>();  // data|nick|komenda
+    static boolean sound = true;
+
+    static void load() {
+        read("players", SAVED, List.of());
+        read("keywords", KEYWORDS, List.of("shop|REKLAMA", "sklep|REKLAMA", "cwel|WULG"));
+        read("reasons", REASONS, List.of(
+            "VC|nieodpowiednie zachowanie na chacie głosowym",
+            "CHAT|nieodpowiednie zachowanie na chacie",
+            "REKLAMA|reklamowanie na chacie"));
+        read("values", VALUES, List.of("1", "2", "3", "6", "10", "12", "20", "24", "30"));
+        read("punishments", HISTORY, List.of());
+        List<String> options = new ArrayList<>();
+        read("options", options, List.of("sound=true"));
+        sound = !options.contains("sound=false");
+    }
+
+    private static Path file(String name) {
+        return FabricLoader.getInstance().getConfigDir().resolve("chatfilter-" + name + ".txt");
+    }
+
+    private static void read(String name, List<String> into, List<String> defaults) {
+        into.clear();
+        try {
+            into.addAll(Files.exists(file(name)) ? Files.readAllLines(file(name)) : defaults);
+            into.removeIf(String::isBlank);
+        } catch (IOException e) {
+            System.err.println("[ChatFilter] Błąd odczytu " + name + ": " + e.getMessage());
+        }
+    }
+
+    private static void write(String name, List<String> lines) {
+        try {
+            Files.write(file(name), lines);
+        } catch (IOException e) {
+            System.err.println("[ChatFilter] Błąd zapisu " + name + ": " + e.getMessage());
+        }
+    }
+
+    static void savePlayer(String nick) {
+        if (nick == null || SAVED.contains(nick)) return;
+        SAVED.add(nick);
+        write("players", SAVED);
+    }
+
+    static void removePlayer(String nick) {
+        SAVED.remove(nick);
+        write("players", SAVED);
+    }
+
+    static String word(String line) { return line.split("\\|", 2)[0]; }
+
+    static String category(String line) {
+        String[] p = line.split("\\|", 2);
+        return p.length > 1 ? p[1] : "INNE";
+    }
+
+    static void addKeywords(String input, String category) {
+        for (String part : input.split("[,;|\\n]")) {
+            String w = part.trim().toLowerCase(Locale.ROOT);
+            if (w.isEmpty() || Arrays.asList(CATEGORIES).contains(w.toUpperCase(Locale.ROOT))) continue;
+            KEYWORDS.removeIf(line -> word(line).equals(w));
+            KEYWORDS.add(w + "|" + category);
+        }
+        write("keywords", KEYWORDS);
+    }
+
+    static void removeKeyword(String line) {
+        KEYWORDS.remove(line);
+        write("keywords", KEYWORDS);
+    }
+
+    static void addReason(String shortName, String text) {
+        String s = shortName.trim().replace("|", "").toUpperCase(Locale.ROOT);
+        String t = text.trim().replace("|", "");
+        if (s.isEmpty() || t.isEmpty()) return;
+        REASONS.removeIf(line -> word(line).equals(s));
+        REASONS.add(s + "|" + t);
+        write("reasons", REASONS);
+    }
+
+    static void removeReason(String line) {
+        if (REASONS.size() > 1) REASONS.remove(line);
+        write("reasons", REASONS);
+    }
+
+    static void setValues(String input) {
+        List<String> values = new ArrayList<>();
+        for (String part : input.split("[,; ]+")) {
+            if (part.matches("[1-9][0-9]{0,2}") && values.size() < 10) values.add(part);
+        }
+        if (values.isEmpty()) return;
+        VALUES.clear();
+        VALUES.addAll(values);
+        write("values", VALUES);
+    }
+
+    static void toggleSound() {
+        sound = !sound;
+        write("options", List.of("sound=" + sound));
+    }
+
+    static void addHistory(String nick, String command) {
+        String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+        HISTORY.add(date + "|" + nick + "|/" + command);
+        write("punishments", HISTORY);
+    }
+
+    static long punishments(String nick) {
+        return HISTORY.stream().map(l -> l.split("\\|", 3))
+            .filter(p -> p.length == 3 && p[1].equalsIgnoreCase(nick)).count();
+    }
+}

@@ -8,6 +8,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
@@ -26,10 +27,23 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 public class ChatFilter implements ClientModInitializer {
-    public static final List<String> KEYWORDS = new ArrayList<>();
-    public record Entry(Text text, String nick) {}
+    public static final class Entry {
+        final Text text;
+        final String nick, raw, category;
+        final List<String> before = new ArrayList<>();
+        final List<String> after = new ArrayList<>();
+
+        Entry(Text text, String nick, String raw, String category) {
+            this.text = text;
+            this.nick = nick;
+            this.raw = raw;
+            this.category = category;
+        }
+    }
+
     public static final List<Entry> MESSAGES = new ArrayList<>();
-    public static final List<String> SAVED = new ArrayList<>();
+    private static final List<String> RECENT = new ArrayList<>(); // ostatnie linie czatu
+    private static final List<Entry> WAITING = new ArrayList<>(); // czekają na dalsze linie
 
     @Override
     public void onInitializeClient() {
@@ -40,8 +54,7 @@ public class ChatFilter implements ClientModInitializer {
             if (!overlay) collect(msg, null);
         });
 
-        loadPlayers();
-        loadKeywords();
+        Store.load();
 
         KeyBinding key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "Otwórz filtr czatu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K,
@@ -70,71 +83,11 @@ public class ChatFilter implements ClientModInitializer {
         return best;
     }
 
-    private static Path playersFile() {
-        return FabricLoader.getInstance().getConfigDir().resolve("chatfilter-players.txt");
-    }
-
-    private static void loadPlayers() {
-        try {
-            if (Files.exists(playersFile())) SAVED.addAll(Files.readAllLines(playersFile()));
-        } catch (IOException e) {
-            System.err.println("[ChatFilter] Nie udało się wczytać graczy: " + e.getMessage());
-        }
-    }
-
-    private static void storePlayers() {
-        try {
-            Files.write(playersFile(), SAVED);
-        } catch (IOException e) {
-            System.err.println("[ChatFilter] Nie udało się zapisać graczy: " + e.getMessage());
-        }
-    }
-
-    public static void savePlayer(String nick) {
-        if (nick == null || SAVED.contains(nick)) return;
-        SAVED.add(nick);
-        storePlayers();
-    }
-
-    public static void removePlayer(String nick) {
-        SAVED.remove(nick);
-        storePlayers();
-    }
-
-    private static Path keywordsFile() {
-        return FabricLoader.getInstance().getConfigDir().resolve("chatfilter-keywords.txt");
-    }
-
-    private static void loadKeywords() {
-        try {
-            if (Files.exists(keywordsFile())) KEYWORDS.addAll(Files.readAllLines(keywordsFile()));
-            else KEYWORDS.addAll(List.of("shop", "sklep", "cwel"));
-            KEYWORDS.removeIf(String::isBlank);
-        } catch (IOException e) {
-            System.err.println("[ChatFilter] Nie udało się wczytać słów: " + e.getMessage());
-        }
-    }
-
-    private static void storeKeywords() {
-        try {
-            Files.write(keywordsFile(), KEYWORDS);
-        } catch (IOException e) {
-            System.err.println("[ChatFilter] Nie udało się zapisać słów: " + e.getMessage());
-        }
-    }
-
-    // można wkleić kilka słów naraz, oddzielonych przecinkami
-    public static void addKeywords(String input) {
-        for (String part : input.split("[,;\\n]")) {
-            String word = part.trim().toLowerCase(Locale.ROOT);
-            if (!word.isEmpty() && !KEYWORDS.contains(word)) KEYWORDS.add(word);
-        }
-        storeKeywords();
-    }
-
-    public static void removeKeyword(String word) {
-        KEYWORDS.remove(word);
-        storeKeywords();
+    // Gdy nicku nie ma na liście: ostatnie słowo przed ":", "»" lub ">", z pominięciem rang w [ ]
+    private static String guessNick(String raw) {
+        String text = raw.replaceAll("§.", "").replaceAll("\\[[^\\]]*\\]", " ");
+        var m = Pattern.compile("([A-Za-z0-9_]{3,16})\\s*[:»>]").matcher(text);
+        return m.find() ? m.group(1) : null;
     }
 
     private static Path logFile() {
@@ -142,18 +95,45 @@ public class ChatFilter implements ClientModInitializer {
     }
 
     private static void collect(Text msg, String sender) {
-        String raw = msg.getString();
-        String text = raw.toLowerCase(Locale.ROOT);
-        if (KEYWORDS.stream().noneMatch(text::contains)) return;
+        String raw = msg.getString().replaceAll("§.", "");
 
-        String time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
+        WAITING.forEach(e -> e.after.add(raw));
+        WAITING.removeIf(e -> e.after.size() >= 3);
+        List<String> before = new ArrayList<>(RECENT.subList(Math.max(0, RECENT.size() - 3), RECENT.size()));
+        RECENT.add(raw);
+        if (RECENT.size() > 20) RECENT.remove(0);
+
+        String hit = null;
+        for (String line : Store.KEYWORDS) {
+            if (Matcher2.matches(raw, Store.word(line))) {
+                hit = line;
+                break;
+            }
+        }
+        if (hit == null) return;
+
         String nick = sender != null ? sender : findNick(raw);
-        String label = nick == null ? "" : " §b<" + nick + ">";
-        MESSAGES.add(new Entry(
-            Text.literal("§7[" + time + "] §a[+]" + label + " §r").append(msg), nick));
+        if (nick == null) nick = guessNick(raw);
+        String category = Store.category(hit);
+        String color = category.equals("WULG") ? "§c" : category.equals("REKLAMA") ? "§6" : "§e";
+        String time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
+
+        String head = "§7[" + time + "]" + (nick == null ? "" : " §a[+]")
+            + " " + color + "[" + category + "]" + (nick == null ? "" : " §b<" + nick + ">") + " §r";
+        Entry entry = new Entry(Text.literal(head).append(msg), nick, raw, category);
+        entry.before.addAll(before);
+        MESSAGES.add(entry);
+        WAITING.add(entry);
         if (MESSAGES.size() > 500) MESSAGES.remove(0);
 
-        save("[" + LocalDate.now() + " " + time + "] " + (nick == null ? "" : "<" + nick + "> ") + raw.replaceAll("§.", ""));
+        var player = MinecraftClient.getInstance().player;
+        if (player != null && Store.sound) {
+            player.playSound(SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), 1f, 1f);
+            player.sendMessage(Text.literal(color + "[Filtr] " + category
+                + (nick == null ? "" : ": " + nick)), true);
+        }
+
+        save("[" + LocalDate.now() + " " + time + "] " + (nick == null ? "" : "<" + nick + "> ") + raw);
     }
 
     private static void save(String line) {
@@ -169,6 +149,7 @@ public class ChatFilter implements ClientModInitializer {
 
     public static void clearHistory() {
         MESSAGES.clear();
+        WAITING.clear();
         try {
             Files.deleteIfExists(logFile());
         } catch (IOException e) {
