@@ -100,7 +100,13 @@ public class ChatFilter implements ClientModInitializer {
         }
         if (end < 0) return null;
         var m = Pattern.compile("([A-Za-z0-9_]{3,16})\\s*$").matcher(text.substring(0, end));
-        return m.find() ? m.group(1) : null;
+        if (!m.find()) return null;
+        // "SPRAWDZANIE » Nick: ..." to nagłówek kanału, autor stoi za strzałką
+        if (m.group(1).equalsIgnoreCase("SPRAWDZANIE")) {
+            var after = Pattern.compile("^\\s*([A-Za-z0-9_]{3,16})\\s*:").matcher(text.substring(end + 1));
+            return after.find() ? after.group(1) : null;
+        }
+        return m.group(1);
     }
 
     // Gdy nicku nie ma na liście: ostatnie słowo przed ":", "»" lub ">", z pominięciem rang w [ ]

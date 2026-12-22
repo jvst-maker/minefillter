@@ -18,6 +18,7 @@ final class PunishBar {
     private String unit = "m";
     private String reason = "CHAT";
     private boolean silent = true;
+    private boolean ban = false; // /mute albo /ban
 
     private int open = -1; // która lista jest rozwinięta
     private int boxX, boxY, boxW;
@@ -35,6 +36,7 @@ final class PunishBar {
     void closeList() { open = -1; }
 
     private String command(String nick) {
+        if (ban) return Store.banCommand.replace("{nick}", nick);
         String line = Store.REASONS.stream().filter(r -> Store.word(r).equals(reason))
             .findFirst().orElse(Store.REASONS.get(0));
         String text = Store.category(line); // część po "|" to pełne zdanie
@@ -44,19 +46,24 @@ final class PunishBar {
 
     void draw(DrawContext c, TextRenderer font, Screen parent, String nick,
               int x, int y, int width, List<Hit> hits) {
-        String start = "/mute " + nick;
-        c.drawTextWithShadow(font, start, x, y + 4, 0xFFFFFFFF);
-        int bx = x + font.getWidth(start) + 4;
-        bx = box(c, font, value + " ▼", bx, y, 30, 0, hits);
-        bx = box(c, font, unit + " ▼", bx, y, 24, 1, hits);
-        bx = box(c, font, (reason.length() > 6 ? reason.substring(0, 6) : reason) + " ▼", bx, y, 46, 2, hits);
-        button(c, font, silent ? "§a✔ -h" : "§7✘ -h", bx, y, 28, () -> silent = !silent, hits);
-        bx += 30;
+        // przełącznik /mute <-> /ban, za nim nick
+        button(c, font, ban ? "§c/ban" : "§e/mute", x, y, 34, () -> {
+            ban = !ban;
+            open = -1;
+        }, hits);
+        c.drawTextWithShadow(font, nick, x + 37, y + 4, 0xFFFFFFFF);
+        int bx = x + 37 + font.getWidth(nick) + 4;
+        if (!ban) { // czas, powód i -h dotyczą tylko muta
+            bx = box(c, font, value + " ▼", bx, y, 30, 0, hits);
+            bx = box(c, font, unit + " ▼", bx, y, 24, 1, hits);
+            bx = box(c, font, (reason.length() > 6 ? reason.substring(0, 6) : reason) + " ▼", bx, y, 46, 2, hits);
+            button(c, font, silent ? "§a✔ -h" : "§7✘ -h", bx, y, 28, () -> silent = !silent, hits);
+            bx += 30;
+        }
         button(c, font, "§a" + L.t("WYŚLIJ"), bx, y, 44,
             () -> Moderation.confirm(parent, nick, command(nick)), hits);
 
-        button(c, font, "§cBAN", x + width - 30, y + 18, 30, () -> Moderation.ban(parent, nick), hits);
-        List<OrderedText> preview = font.wrapLines(Text.literal("/" + command(nick)), width - 36);
+        List<OrderedText> preview = font.wrapLines(Text.literal("/" + command(nick)), width);
         for (int i = 0; i < Math.min(2, preview.size()); i++) {
             c.drawTextWithShadow(font, preview.get(i), x, y + 19 + i * 10, 0xFFAAAAAA);
         }
