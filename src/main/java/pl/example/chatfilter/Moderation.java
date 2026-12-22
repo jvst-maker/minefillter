@@ -11,15 +11,11 @@ final class Moderation {
         MinecraftClient.getInstance().setScreen(new MuteScreen(parent, nick));
     }
 
-    static void mute(Screen parent, String nick, String time) {
-        confirm(parent, nick, "mute " + nick + " " + time + " test -h");
-    }
-
     static void ban(Screen parent, String nick) {
         confirm(parent, nick, "ban " + nick + " shop");
     }
 
-    private static void confirm(Screen parent, String nick, String command) {
+    static void confirm(Screen parent, String nick, String command) {
         // tylko poprawny nick, żeby do komendy nie trafiły dodatkowe argumenty
         if (!nick.matches("\\.?[A-Za-z0-9_]{1,16}")) return;
         MinecraftClient client = MinecraftClient.getInstance();
