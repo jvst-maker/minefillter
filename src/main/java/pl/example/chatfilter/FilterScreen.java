@@ -18,7 +18,7 @@ public class FilterScreen extends Screen {
     private PunishBar bar = new PunishBar(null, null);
     private TextFieldWidget search;
     private String query = "";
-    private String tab = "CZAT"; // CZAT, HELPOP albo KONSOLA
+    private String tab = "CZAT"; // CZAT, HELPOP, KONSOLA albo SPRAWDZANIE
     private boolean helpopTab() { return tab.equals("HELPOP"); }
     private final List<Hit> hits = new ArrayList<>();
     private final List<Hit> listHits = new ArrayList<>();
@@ -49,7 +49,7 @@ public class FilterScreen extends Screen {
         });
         addDrawableChild(search);
 
-        button(L.t("Język") + ": " + L.CODES[L.language], left() + panelWidth() - 98, 8, 90, () -> {
+        button(L.t("Język") + ": " + L.CODES[L.language], left() + panelWidth() - 80, 8, 72, () -> {
             Store.nextLanguage();
             client.setScreen(new FilterScreen());
         });
@@ -57,9 +57,18 @@ public class FilterScreen extends Screen {
         // zakładki
         long waiting = ChatFilter.MESSAGES.stream()
             .filter(e -> e.category.equals("HELPOP") && !e.done).count();
-        button(tabColor("CZAT") + L.t("Czat"), left() + 8, 8, 50, () -> showTab("CZAT"));
-        button(tabColor("HELPOP") + "HelpOp (" + waiting + ")", left() + 60, 8, 76, () -> showTab("HELPOP"));
-        button(tabColor("KONSOLA") + L.t("KONSOLA"), left() + 138, 8, 62, () -> showTab("KONSOLA"));
+        // cztery zakładki dzielą miejsce na lewo od przycisku języka
+        int space = panelWidth() - 92;
+        int chat = space * 16 / 100, helpop = space * 26 / 100, console = space * 24 / 100;
+        int check = space - chat - helpop - console - 6;
+        int tx = left() + 8;
+        button(tabColor("CZAT") + L.t("Czat"), tx, 8, chat, () -> showTab("CZAT"));
+        tx += chat + 2;
+        button(tabColor("HELPOP") + "HelpOp (" + waiting + ")", tx, 8, helpop, () -> showTab("HELPOP"));
+        tx += helpop + 2;
+        button(tabColor("KONSOLA") + L.t("KONSOLA"), tx, 8, console, () -> showTab("KONSOLA"));
+        tx += console + 2;
+        button(tabColor("SPRAWDZANIE") + "SPRAWDZANIE", tx, 8, check, () -> showTab("SPRAWDZANIE"));
 
         int w = (panelWidth() - 20) / 3;
         int x = left() + 8;
@@ -95,6 +104,7 @@ public class FilterScreen extends Screen {
         return ChatFilter.MESSAGES.stream()
             .filter(e -> tab.equals("CZAT")
                 ? !e.category.equals("HELPOP") && !e.category.equals("KONSOLA")
+                    && !e.category.equals("SPRAWDZANIE")
                 : e.category.equals(tab))
             .filter(e -> q.isEmpty() || e.raw.toLowerCase(Locale.ROOT).contains(q)
                 || (e.nick != null && e.nick.toLowerCase(Locale.ROOT).contains(q)))

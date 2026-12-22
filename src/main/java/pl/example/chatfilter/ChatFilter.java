@@ -149,7 +149,10 @@ public class ChatFilter implements ClientModInitializer {
         // tylko helpop i słowa z listy filtra
         String found = null;
         // konsola: tylko wiadomości serwera, nigdy czat podpisany przez gracza
-        if (sender == null && (Clean.fromConsole(raw) || Clean.punishment(raw))) {
+        // nagłówek "SPRAWDZANIE »" na początku linii; tylko wiadomości serwera
+        if (sender == null && CHECK.matcher(Clean.sector(raw)).find()) {
+            found = "SPRAWDZANIE";
+        } else if (sender == null && (Clean.fromConsole(raw) || Clean.punishment(raw))) {
             found = "KONSOLA";
         } else if (raw.toLowerCase(Locale.ROOT).contains("helpop")) {
             found = "HELPOP";
@@ -184,7 +187,7 @@ public class ChatFilter implements ClientModInitializer {
         String category = found;
         String color = category.equals("WULG") ? "§c" : category.equals("REKLAMA") ? "§6"
             : category.equals("HELPOP") ? "§d"
-            : category.equals("PW") ? "§b" : category.equals("KONSOLA") ? "§3" : "§e";
+            : category.equals("PW") ? "§b" : category.equals("SPRAWDZANIE") ? "§9" : category.equals("KONSOLA") ? "§3" : "§e";
         // na HelpOpie nie pokazujemy [sector_...]
         if (category.equals("HELPOP")) {
             msg = withoutSector(msg);
@@ -244,6 +247,9 @@ public class ChatFilter implements ClientModInitializer {
         }
         return out;
     }
+
+    private static final Pattern CHECK = Pattern.compile(
+        "^\\s*(\\[[^\\]]*\\]\\s*)*SPRAWDZANIE\\s*[»>]", Pattern.CASE_INSENSITIVE);
 
     private static final Pattern PRIVATE = Pattern.compile(
         "\\[[^\\]]*(->|➜|→)[^\\]]*\\]"
