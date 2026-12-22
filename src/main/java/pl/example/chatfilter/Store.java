@@ -30,6 +30,7 @@ final class Store {
     static boolean hideShop = false; // ukrywanie ogłoszeń o zakupach
     static boolean privateMessages = false; // czytanie prywatnych, domyślnie wyłączone
     static boolean privateFilter = true; // czy prywatne muszą mieć słowo z listy
+    static final List<String> BAN_REASONS = new ArrayList<>(); // SKRÓT|pełne zdanie
     static boolean sound = true;
     static boolean links = false; // łapanie linków, domyślnie wyłączone
 
@@ -53,6 +54,8 @@ final class Store {
         String current = muteCommand + "|" + banCommand;
         read("presets", PRESETS, List.of(current));
         if (!PRESETS.contains(current)) PRESETS.add(current);
+        read("banreasons", BAN_REASONS, List.of(
+            "CHEATY|cheaty", "REKLAMA|reklamowanie innego serwera"));
         List<String> options = new ArrayList<>();
         read("options", options, List.of("sound=true"));
         sound = !options.contains("sound=false");
@@ -193,6 +196,21 @@ final class Store {
         if (preset.equals(muteCommand + "|" + banCommand)) return;
         PRESETS.remove(preset);
         write("presets", PRESETS);
+    }
+
+    static boolean addBanReason(String shortName, String sentence) {
+        String s = shortName.trim().replace("|", "").toUpperCase(Locale.ROOT);
+        String t = sentence.trim().replace("|", "");
+        if (s.isEmpty() || t.isEmpty()) return false;
+        BAN_REASONS.removeIf(line -> word(line).equals(s));
+        BAN_REASONS.add(s + "|" + t);
+        write("banreasons", BAN_REASONS);
+        return true;
+    }
+
+    static void removeBanReason(String line) {
+        if (BAN_REASONS.size() > 1) BAN_REASONS.remove(line); // zawsze zostaje jeden
+        write("banreasons", BAN_REASONS);
     }
 
     static void nextLanguage() {

@@ -1,6 +1,5 @@
 package pl.example.chatfilter;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -23,7 +22,7 @@ final class PunishBar {
     private static final String[] BAN_VALUES = {"1", "3", "7", "14", "30", "90"};
     private String banValue = "14";
     private String banUnit = "d";
-    private static String banReason = "cheaty"; // pamiętany do wyłączenia gry
+    private String banReason = "CHEATY"; // skrót z tabelki w ustawieniach
 
     void startWithBan() { ban = true; }
 
@@ -49,8 +48,11 @@ final class PunishBar {
             if (!template.contains("{powod}")) {
                 template = template.split(" ")[0] + " {nick} {czas} {jednostka} {powod}";
             }
+            String reasonLine = Store.BAN_REASONS.stream()
+                .filter(r -> Store.word(r).equals(banReason))
+                .findFirst().orElse(Store.BAN_REASONS.get(0));
             return template.replace("{czas}", banValue).replace("{jednostka}", banUnit)
-                .replace("{powod}", banReason).replace("{nick}", nick).trim();
+                .replace("{powod}", Store.category(reasonLine)).replace("{nick}", nick).trim();
         }
         String line = Store.REASONS.stream().filter(r -> Store.word(r).equals(reason))
             .findFirst().orElse(Store.REASONS.get(0));
@@ -71,12 +73,9 @@ final class PunishBar {
         if (ban) {
             bx = box(c, font, banValue + " ▼", bx, y, 30, 3, hits);
             bx = box(c, font, banUnit + " ▼", bx, y, 24, 4, hits);
-            button(c, font, "✎ powód", bx, y, 50, () -> {
-                open = -1;
-                MinecraftClient.getInstance().setScreen(
-                    new BanReasonScreen(parent, banReason, text -> banReason = text));
-            }, hits);
-            bx += 52;
+            String shown = Store.BAN_REASONS.stream().anyMatch(r -> Store.word(r).equals(banReason))
+                ? banReason : Store.word(Store.BAN_REASONS.get(0));
+            bx = box(c, font, (shown.length() > 6 ? shown.substring(0, 6) : shown) + " ▼", bx, y, 50, 5, hits);
         } else {
             bx = box(c, font, value + " ▼", bx, y, 30, 0, hits);
             bx = box(c, font, unit + " ▼", bx, y, 24, 1, hits);
@@ -120,6 +119,7 @@ final class PunishBar {
             case 0 -> Store.VALUES.toArray(String[]::new);
             case 1, 4 -> UNITS;
             case 3 -> BAN_VALUES;
+            case 5 -> Store.BAN_REASONS.stream().map(Store::word).toArray(String[]::new);
             default -> Store.REASONS.stream().map(Store::word).toArray(String[]::new);
         };
         int which = open;
@@ -129,6 +129,7 @@ final class PunishBar {
                 case 1 -> unit = v;
                 case 3 -> banValue = v;
                 case 4 -> banUnit = v;
+                case 5 -> banReason = v;
                 default -> reason = v;
             }
         };

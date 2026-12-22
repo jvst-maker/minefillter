@@ -49,6 +49,9 @@ public class SettingsScreen extends Screen {
             clearAndInit();
         });
 
+        add(Text.literal("Powody bana"), x + 200, 5, 100,
+            () -> client.setScreen(new BanReasonsScreen(this)));
+
         TextFieldWidget values = field(x, 68, 236, L.t("Czasy, np. 1,5,10,30"));
         values.setText(String.join(",", Store.VALUES));
         add(Text.literal(L.t("Zapisz")), x + 240, 68, 60, () -> {
@@ -94,7 +97,7 @@ public class SettingsScreen extends Screen {
     }
 
     private void add(Text label, int x, int y, int w, Runnable action) {
-        addDrawableChild(ButtonWidget.builder(label, b -> action.run()).dimensions(x, y, w, 20).build());
+        addDrawableChild(ButtonWidget.builder(label, b -> action.run()).dimensions(x, y, w, y < 10 ? 16 : 20).build());
     }
 
     @Override
