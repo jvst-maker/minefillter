@@ -10,13 +10,13 @@ public class SavedPlayersScreen extends Screen {
     private int page = 0;
 
     public SavedPlayersScreen(Screen parent) {
-        super(Text.literal("Zapisani gracze (kliknij nick, aby usunąć)"));
+        super(Text.literal("Zapisani gracze (kliknij, aby usunąć)"));
         this.parent = parent;
     }
 
     @Override
     protected void init() {
-        int perPage = Math.max(1, (height - 64) / 22);
+        int perPage = Math.max(1, (height - 62) / 22);
         int pages = Math.max(1, (ChatFilter.SAVED.size() + perPage - 1) / perPage);
         page = Math.min(page, pages - 1);
 
@@ -32,16 +32,24 @@ public class SavedPlayersScreen extends Screen {
         addDrawableChild(ButtonWidget.builder(Text.literal("Następna strona"), b -> {
             page = (page + 1) % pages;
             clearAndInit();
-        }).dimensions(width / 2 - 105, height - 28, 100, 20).build());
+        }).dimensions(width / 2 - 105, height - 30, 100, 20).build());
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Wróć"), b -> close())
-            .dimensions(width / 2 + 5, height - 28, 100, 20).build());
+            .dimensions(width / 2 + 5, height - 30, 100, 20).build());
+    }
+
+    @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        super.renderBackground(context, mouseX, mouseY, delta);
+        McPanel.panel(context, width / 2 - 115, 4, 230, height - 8);
+        McPanel.slot(context, width / 2 - 107, 24, 214, height - 58);
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 10, 0xFFFFFF55);
+        context.drawText(textRenderer, title, (width - textRenderer.getWidth(title)) / 2,
+            11, 0xFF404040, false);
     }
 
     @Override

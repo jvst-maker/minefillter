@@ -8,7 +8,7 @@ Zbiera wiadomości z czatu zawierające wybrane słowa.
 - Słowa kluczowe: lista `KEYWORDS` w `ChatFilter.java`
 
 ## Budowanie
-`./gradlew build` (Java 21). Plik .jar pojawi się w `build/libs/`.
+`./gradlew build` (Java 25). Plik .jar pojawi się w `build/libs/`.
 Na GitHubie budowanie uruchamia się samo (zakładka Actions).
 
 ## Instalacja
