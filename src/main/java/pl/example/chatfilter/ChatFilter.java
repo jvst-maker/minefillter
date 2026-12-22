@@ -110,6 +110,9 @@ public class ChatFilter implements ClientModInitializer {
     private static void collect(Text msg, String sender) {
         String raw = msg.getString().replaceAll("§.", "");
 
+        // prywatne pomijane w całości: także w kontekście i w logu
+        if (!Store.privateMessages && PRIVATE.matcher(raw).find()) return;
+
         WAITING.forEach(e -> e.after.add(raw));
         WAITING.removeIf(e -> e.after.size() >= 3);
         List<String> before = new ArrayList<>(RECENT.subList(Math.max(0, RECENT.size() - 3), RECENT.size()));
@@ -168,6 +171,12 @@ public class ChatFilter implements ClientModInitializer {
 
         save("[" + LocalDate.now() + " " + time + "] " + (nick == null ? "" : "<" + nick + "> ") + raw);
     }
+
+    private static final Pattern PRIVATE = Pattern.compile(
+        "\\[[^\\]]*(->|➜|→)[^\\]]*\\]"
+        + "|\\b(ja|ty|me|you)\\s*(->|➜|→)|(->|➜|→)\\s*(ja|ty|me|you)\\b"
+        + "|whispers to you|you whisper to|szepcze do|szepczesz do",
+        Pattern.CASE_INSENSITIVE);
 
     private static boolean isShopMessage(String raw) {
         String text = raw.toLowerCase(Locale.ROOT);

@@ -37,29 +37,35 @@ public class SettingsScreen extends Screen {
             clearAndInit();
         });
 
-        TextFieldWidget values = field(x, 46, 236, L.t("Czasy, np. 1,5,10,30"));
+        add(Text.literal(L.t("Wiadomości prywatne: ")
+                + (Store.privateMessages ? "§a" + L.t("WŁ") : "§c" + L.t("WYŁ"))), x, 44, 300, () -> {
+            Store.togglePrivate();
+            clearAndInit();
+        });
+
+        TextFieldWidget values = field(x, 68, 236, L.t("Czasy, np. 1,5,10,30"));
         values.setText(String.join(",", Store.VALUES));
-        add(Text.literal(L.t("Zapisz")), x + 240, 46, 60, () -> {
+        add(Text.literal(L.t("Zapisz")), x + 240, 68, 60, () -> {
             Store.setValues(values.getText());
             clearAndInit();
         });
 
-        TextFieldWidget shortName = field(x, 70, 56, L.t("Skrót"));
+        TextFieldWidget shortName = field(x, 92, 56, L.t("Skrót"));
         shortName.setMaxLength(10);
-        TextFieldWidget text = field(x + 60, 70, 176, L.t("Pełne zdanie powodu"));
-        add(Text.literal("§a[+]§r " + L.t("Dodaj")), x + 240, 70, 60, () -> {
+        TextFieldWidget text = field(x + 60, 92, 176, L.t("Pełne zdanie powodu"));
+        add(Text.literal("§a[+]§r " + L.t("Dodaj")), x + 240, 92, 60, () -> {
             Store.addReason(shortName.getText(), text.getText());
             clearAndInit();
         });
 
-        int perPage = Math.max(1, (height - 128) / 22);
+        int perPage = Math.max(1, (height - 150) / 22);
         int pages = Math.max(1, (Store.REASONS.size() + perPage - 1) / perPage);
         page = page % pages;
         int end = Math.min(Store.REASONS.size(), (page + 1) * perPage);
         for (int i = page * perPage; i < end; i++) {
             String line = Store.REASONS.get(i);
             String label = "§c[-]§r " + Store.word(line) + ": " + Store.category(line);
-            add(Text.literal(label), x, 96 + (i - page * perPage) * 22, 300, () -> {
+            add(Text.literal(label), x, 118 + (i - page * perPage) * 22, 300, () -> {
                 Store.removeReason(line);
                 clearAndInit();
             });
