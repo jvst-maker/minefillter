@@ -9,6 +9,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
@@ -24,6 +26,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 public class ChatFilter implements ClientModInitializer {
@@ -125,7 +128,10 @@ public class ChatFilter implements ClientModInitializer {
 
         // tylko helpop i słowa z listy filtra
         String found = null;
-        if (raw.toLowerCase(Locale.ROOT).contains("helpop")) {
+        // konsola: tylko wiadomości serwera, nigdy czat podpisany przez gracza
+        if (sender == null && Clean.fromConsole(raw)) {
+            found = "KONSOLA";
+        } else if (raw.toLowerCase(Locale.ROOT).contains("helpop")) {
             found = "HELPOP";
         } else if (Store.links && Links.found(raw, Store.KEYWORDS.stream()
                 .filter(l -> Store.category(l).equals("DOZWOLONE")).map(Store::word).toList())) {
@@ -147,7 +153,7 @@ public class ChatFilter implements ClientModInitializer {
 
         // autor: nadawca z gry, potem słowo przed ">" lub "»"; nicki z treści się nie liczą
         String nick = sender;
-        if (nick == null) {
+        if (nick == null && !found.equals("KONSOLA")) {
             if (raw.indexOf('>') >= 0 || raw.indexOf('»') >= 0) {
                 nick = authorBeforeArrow(raw);
             } else {
@@ -158,25 +164,60 @@ public class ChatFilter implements ClientModInitializer {
         String category = found;
         String color = category.equals("WULG") ? "§c" : category.equals("REKLAMA") ? "§6"
             : category.equals("HELPOP") ? "§d"
-            : category.equals("PW") ? "§b" : "§e";
+            : category.equals("PW") ? "§b" : category.equals("KONSOLA") ? "§3" : "§e";
+        // na HelpOpie nie pokazujemy [sector_...]
+        if (category.equals("HELPOP")) {
+            msg = withoutSector(msg);
+        }
+        String text = category.equals("HELPOP") ? Clean.sector(raw) : raw;
         String time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
 
         String head = "§7[" + time + "]" + (nick == null ? "" : " §a[+]")
-            + " " + color + "[" + category + "]" + (nick == null || raw.contains(nick) ? "" : " §b<" + nick + ">") + " §r";
-        Entry entry = new Entry(Text.literal(head).append(msg), nick, raw, category);
+            + " " + color + "[" + category + "]" + (nick == null || text.contains(nick) ? "" : " §b<" + nick + ">") + " §r";
+        Entry entry = new Entry(Text.literal(head).append(msg), nick, text, category);
         entry.before.addAll(before);
         MESSAGES.add(entry);
         WAITING.add(entry);
-        if (MESSAGES.size() > 500) MESSAGES.remove(0);
+        // konsola ma własny limit, żeby nie wypychała HelpOpów i czatu
+        boolean console = category.equals("KONSOLA");
+        var same = MESSAGES.stream().filter(e -> e.category.equals("KONSOLA") == console).toList();
+        if (same.size() > (console ? 200 : 500)) MESSAGES.remove(same.get(0));
 
         var player = MinecraftClient.getInstance().player;
-        if (player != null && Store.sound) {
+        if (player != null && Store.sound && !console) {
             player.playSound(SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), 1f, 1f);
             player.sendMessage(Text.literal(color + "[" + L.t("Filtr") + "] " + category
                 + (nick == null ? "" : ": " + nick)), true);
         }
 
-        save("[" + LocalDate.now() + " " + time + "] " + (nick == null ? "" : "<" + nick + "> ") + raw);
+        save("[" + LocalDate.now() + " " + time + "] " + (nick == null ? "" : "<" + nick + "> ") + text);
+    }
+
+    // usuwa [sector_...] z tekstu, zachowując kolory i kliknięcia reszty
+    private static Text withoutSector(Text msg) {
+        List<String> parts = new ArrayList<>();
+        List<Style> styles = new ArrayList<>();
+        msg.visit((style, part) -> {
+            styles.add(style);
+            parts.add(part);
+            return Optional.empty();
+        }, Style.EMPTY);
+        String full = String.join("", parts);
+        boolean[] cut = new boolean[full.length()];
+        var m = Clean.SECTOR.matcher(full);
+        while (m.find()) {
+            for (int i = m.start(); i < m.end(); i++) cut[i] = true;
+        }
+        MutableText out = Text.empty();
+        int pos = 0;
+        for (int p = 0; p < parts.size(); p++) {
+            StringBuilder kept = new StringBuilder();
+            for (int i = 0; i < parts.get(p).length(); i++, pos++) {
+                if (!cut[pos]) kept.append(full.charAt(pos));
+            }
+            if (!kept.isEmpty()) out.append(Text.literal(kept.toString()).setStyle(styles.get(p)));
+        }
+        return out;
     }
 
     private static final Pattern PRIVATE = Pattern.compile(

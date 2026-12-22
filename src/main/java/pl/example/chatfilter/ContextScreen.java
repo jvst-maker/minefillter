@@ -62,10 +62,14 @@ public class ContextScreen extends Screen {
         context.drawText(textRenderer, title, 12, 11, 0xFF404040, false);
         context.enableScissor(11, 23, width - 11, height - 37);
         int y = 28;
-        for (String line : entry.before) y = line(context, line, y, 0xFF999999);
+        for (String line : entry.before) y = line(context, shown(line), y, 0xFF999999);
         y = line(context, entry.raw, y, 0xFFFFFF55);
-        for (String line : entry.after) y = line(context, line, y, 0xFF999999);
+        for (String line : entry.after) y = line(context, shown(line), y, 0xFF999999);
         context.disableScissor();
+    }
+
+    private String shown(String line) {
+        return entry.category.equals("HELPOP") ? Clean.sector(line) : line;
     }
 
     private int line(DrawContext context, String text, int y, int color) {

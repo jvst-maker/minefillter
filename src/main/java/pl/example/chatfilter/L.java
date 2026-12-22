@@ -33,6 +33,7 @@ final class L {
         {"Ukryj zakupy: ", "Hide buys: ", "Käufe aus: ", "Sans achats : ", "Sin compras: ", "No acquisti: "},
         {"Wiadomości prywatne: ", "Private messages: ", "Private Nachrichten: ", "Messages privés : ", "Mensajes privados: ", "Messaggi privati: "},
         {"Filtr prywatnych: ", "PM filter: ", "PN-Filter: ", "Filtre MP : ", "Filtro MP: ", "Filtro PM: "},
+        {"KONSOLA", "CONSOLE", "KONSOLE", "CONSOLE", "CONSOLA", "CONSOLE"},
         {"Czat", "Chat", "Chat", "Chat", "Chat", "Chat"},
         {"Eksport do pliku", "Export to file", "Exportieren", "Exporter", "Exportar", "Esporta"},
         {"Błąd zapisu", "Save failed", "Speicherfehler", "Échec d'écriture", "Error al guardar", "Errore di salvataggio"},

@@ -18,7 +18,8 @@ public class FilterScreen extends Screen {
     private PunishBar bar = new PunishBar(null, null);
     private TextFieldWidget search;
     private String query = "";
-    private boolean helpopTab = false;
+    private String tab = "CZAT"; // CZAT, HELPOP albo KONSOLA
+    private boolean helpopTab() { return tab.equals("HELPOP"); }
     private final List<Hit> hits = new ArrayList<>();
     private final List<Hit> listHits = new ArrayList<>();
 
@@ -56,8 +57,9 @@ public class FilterScreen extends Screen {
         // zakładki
         long waiting = ChatFilter.MESSAGES.stream()
             .filter(e -> e.category.equals("HELPOP") && !e.done).count();
-        button((helpopTab ? "" : "§e") + L.t("Czat"), left() + 8, 8, 70, () -> showTab(false));
-        button((helpopTab ? "§e" : "") + "HelpOp (" + waiting + ")", left() + 80, 8, 90, () -> showTab(true));
+        button(tabColor("CZAT") + L.t("Czat"), left() + 8, 8, 50, () -> showTab("CZAT"));
+        button(tabColor("HELPOP") + "HelpOp (" + waiting + ")", left() + 60, 8, 76, () -> showTab("HELPOP"));
+        button(tabColor("KONSOLA") + L.t("KONSOLA"), left() + 138, 8, 62, () -> showTab("KONSOLA"));
 
         int w = (panelWidth() - 20) / 3;
         int x = left() + 8;
@@ -73,8 +75,10 @@ public class FilterScreen extends Screen {
         button(L.t("Zamknij"), x + 2 * w + 4, height - 30, w, this::close);
     }
 
-    private void showTab(boolean helpop) {
-        helpopTab = helpop;
+    private String tabColor(String name) { return tab.equals(name) ? "§e" : ""; }
+
+    private void showTab(String name) {
+        tab = name;
         expanded = null;
         scroll = 0;
         bar.closeList();
@@ -89,7 +93,9 @@ public class FilterScreen extends Screen {
     private List<ChatFilter.Entry> visibleEntries() {
         String q = query.toLowerCase(Locale.ROOT);
         return ChatFilter.MESSAGES.stream()
-            .filter(e -> e.category.equals("HELPOP") == helpopTab)
+            .filter(e -> tab.equals("CZAT")
+                ? !e.category.equals("HELPOP") && !e.category.equals("KONSOLA")
+                : e.category.equals(tab))
             .filter(e -> q.isEmpty() || e.raw.toLowerCase(Locale.ROOT).contains(q)
                 || (e.nick != null && e.nick.toLowerCase(Locale.ROOT).contains(q)))
             .toList();
@@ -110,7 +116,7 @@ public class FilterScreen extends Screen {
         List<List<OrderedText>> wrapped = new ArrayList<>();
         int total = 0;
         for (ChatFilter.Entry entry : entries) {
-            List<OrderedText> lines = textRenderer.wrapLines(entry.text, w - (helpopTab ? 62 : 44));
+            List<OrderedText> lines = textRenderer.wrapLines(entry.text, w - (helpopTab() ? 62 : 44));
             wrapped.add(lines);
             total += lines.size() * 10 + 4 + (entry == expanded ? PunishBar.HEIGHT + 12 : 0);
         }
@@ -133,7 +139,7 @@ public class FilterScreen extends Screen {
                 }));
             }
             // [x] usuwa wiadomość z okna
-            int rx = x + w - (helpopTab ? 56 : 38);
+            int rx = x + w - (helpopTab() ? 56 : 38);
             context.drawTextWithShadow(textRenderer, "§c[x]", rx, y, 0xFFFFFFFF);
             if (y >= top && y + 10 <= bottom) {
                 hits.add(new Hit(rx, y, textRenderer.getWidth("[x]"), 10, () -> {
@@ -142,7 +148,7 @@ public class FilterScreen extends Screen {
                     clearAndInit(); // odświeża licznik HelpOp
                 }));
             }
-            if (helpopTab) {
+            if (helpopTab()) {
                 int dx = x + w - 38;
                 context.drawTextWithShadow(textRenderer, entry.done ? "§a[✔]" : "§7[  ]", dx, y, 0xFFFFFFFF);
                 if (y >= top && y + 10 <= bottom) {
