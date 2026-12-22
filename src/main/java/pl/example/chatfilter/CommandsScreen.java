@@ -6,12 +6,13 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
 
-/** Własne komendy (np. dla różnych serwerów) i wybór aktywnej. */
+import java.util.List;
+
+/** Dwie kolumny: komendy mute i ban. Kliknięcie na liście wybiera aktywną. */
 public class CommandsScreen extends Screen {
     private final Screen parent;
-    private TextFieldWidget mute, ban;
+    private final TextFieldWidget[] fields = new TextFieldWidget[2];
     private String error = "";
-    private int page = 0;
 
     public CommandsScreen(Screen parent) {
         super(Text.literal(L.t("Komendy")));
@@ -20,57 +21,52 @@ public class CommandsScreen extends Screen {
 
     @Override
     protected void init() {
-        // przy przebudowie ekranu zostaje to, co już wpisano
-        String muteText = mute == null ? "/" + Store.muteCommand : mute.getText();
-        String banText = ban == null ? "/" + Store.banCommand : ban.getText();
-        mute = field(34, muteText);
-        ban = field(64, banText);
+        column(0, false);
+        column(1, true);
+        add(Text.literal(L.t("Wróć")), width / 2 - 50, height - 28, 100, this::close);
+    }
 
-        add(Text.literal("§a[+]§r " + L.t("Dodaj")), width / 2 - 155, 88, 100, () -> {
-            if (Store.addPreset(mute.getText(), ban.getText())) error = "";
-            else error = L.t("Każda komenda musi zawierać {nick}");
+    private void column(int index, boolean ban) {
+        int x = width / 2 - 154 + index * 158;
+        String typed = fields[index] == null ? "" : fields[index].getText();
+        TextFieldWidget field = new TextFieldWidget(textRenderer, x, 36, 150, 18, title);
+        field.setMaxLength(200);
+        field.setPlaceholder(Text.literal(ban ? "/tempban" : "/tempmute"));
+        field.setText(typed);
+        fields[index] = addDrawableChild(field);
+
+        add(Text.literal("§a[+]§r " + L.t("Dodaj")), x, 57, 150, () -> {
+            if (Store.addCommand(ban, fields[index].getText())) {
+                fields[index].setText("");
+                error = "";
+            } else {
+                error = "Wpisz nazwę komendy, np. /tempmute";
+            }
             clearAndInit();
         });
 
-        int perPage = Math.max(1, (height - 156) / 22);
-        int pages = Math.max(1, (Store.PRESETS.size() + perPage - 1) / perPage);
-        page = page % pages;
-        int end = Math.min(Store.PRESETS.size(), (page + 1) * perPage);
-        for (int i = page * perPage; i < end; i++) {
-            String preset = Store.PRESETS.get(i);
-            String[] p = preset.split("\\|", 2);
-            if (p.length < 2) continue;
-            boolean active = p[0].equals(Store.muteCommand) && p[1].equals(Store.banCommand);
-            int y = 124 + (i - page * perPage) * 22;
-            String label = (active ? "§a✔ " : "") + "/" + p[0].split(" ")[0] + " §7| §r/" + p[1].split(" ")[0];
-            add(Text.literal(label), width / 2 - 155, y, 286, () -> {
-                Store.setCommands(p[0], p[1]);
-                mute = null; // pola pokażą wybraną komendę
-                ban = null;
+        List<String> commands = ban ? Store.BAN_COMMANDS : Store.MUTE_COMMANDS;
+        String active = ban ? Store.banCommand : Store.muteCommand;
+        int visible = Math.max(1, (height - 134) / 22);
+        // na małym ekranie widać najnowsze
+        int first = Math.max(0, commands.size() - visible);
+        for (int i = first; i < commands.size(); i++) {
+            String command = commands.get(i);
+            int y = 94 + (i - first) * 22;
+            String label = (command.equals(active) ? "§a✔ §r/" : "/") + command.split(" ")[0];
+            add(Text.literal(label), x, y, 128, () -> {
+                Store.selectCommand(ban, command);
                 clearAndInit();
             });
-            add(Text.literal("§c[-]"), width / 2 + 133, y, 22, () -> {
-                Store.removePreset(preset);
+            add(Text.literal("§c[-]"), x + 130, y, 20, () -> {
+                Store.removeCommand(ban, command);
                 clearAndInit();
             });
         }
-
-        add(Text.literal(L.t("Następna strona")), width / 2 - 105, height - 28, 100, () -> {
-            page++;
-            clearAndInit();
-        });
-        add(Text.literal(L.t("Wróć")), width / 2 + 5, height - 28, 100, this::close);
     }
 
     private void add(Text label, int x, int y, int w, Runnable action) {
         addDrawableChild(ButtonWidget.builder(label, b -> action.run()).dimensions(x, y, w, 20).build());
-    }
-
-    private TextFieldWidget field(int y, String text) {
-        TextFieldWidget field = new TextFieldWidget(textRenderer, width / 2 - 155, y, 310, 18, title);
-        field.setMaxLength(200);
-        field.setText(text);
-        return addDrawableChild(field);
     }
 
     @Override
@@ -82,11 +78,11 @@ public class CommandsScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        int x = width / 2 - 155;
+        int x = width / 2 - 154;
         context.drawText(textRenderer, title, x, 10, 0xFF404040, false);
-        context.drawText(textRenderer, "Mute: {nick} {czas} {jednostka} {powod}", x, 24, 0xFF404040, false);
-        context.drawText(textRenderer, "Ban: {nick} {czas} {jednostka} {powod}", x, 54, 0xFF404040, false);
-        context.drawText(textRenderer, error, x, 112, 0xFFAA0000, false);
+        context.drawText(textRenderer, "Mute", x, 25, 0xFF404040, false);
+        context.drawText(textRenderer, "Ban", x + 158, 25, 0xFF404040, false);
+        context.drawText(textRenderer, error, x, 81, 0xFFAA0000, false);
     }
 
     @Override

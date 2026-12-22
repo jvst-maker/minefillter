@@ -23,10 +23,11 @@ final class Store {
     static final List<String> HISTORY = new ArrayList<>();  // data|nick|komenda
     static final List<String> NOTES = new ArrayList<>();    // nick|notatka
     static final String DEFAULT_MUTE = "mute {nick} {czas} {jednostka} {powod}";
-    static final String DEFAULT_BAN = "ban {nick} shop";
+    static final String DEFAULT_BAN = "ban {nick} {czas} {jednostka} {powod}";
     static String muteCommand = DEFAULT_MUTE;
     static String banCommand = DEFAULT_BAN;
-    static final List<String> PRESETS = new ArrayList<>(); // mute|ban
+    static final List<String> MUTE_COMMANDS = new ArrayList<>();
+    static final List<String> BAN_COMMANDS = new ArrayList<>();
     static boolean hideShop = false; // ukrywanie ogłoszeń o zakupach
     static boolean privateMessages = false; // czytanie prywatnych, domyślnie wyłączone
     static boolean privateFilter = true; // czy prywatne muszą mieć słowo z listy
@@ -50,10 +51,14 @@ final class Store {
             muteCommand = commands.get(0);
             banCommand = commands.get(1);
         }
-        // obecne komendy zawsze są na liście
-        String current = muteCommand + "|" + banCommand;
-        read("presets", PRESETS, List.of(current));
-        if (!PRESETS.contains(current)) PRESETS.add(current);
+        // stary ban bez {powod} dostaje czas i powód z paska
+        if (!banCommand.contains("{powod}")) {
+            banCommand = banCommand.split(" ")[0] + " {nick} {czas} {jednostka} {powod}";
+        }
+        read("mutecommands", MUTE_COMMANDS, List.of(muteCommand));
+        if (!MUTE_COMMANDS.contains(muteCommand)) MUTE_COMMANDS.add(muteCommand);
+        read("bancommands", BAN_COMMANDS, List.of(banCommand));
+        if (!BAN_COMMANDS.contains(banCommand)) BAN_COMMANDS.add(banCommand);
         read("banreasons", BAN_REASONS, List.of(
             "CHEATY|cheaty", "REKLAMA|reklamowanie innego serwera"));
         List<String> options = new ArrayList<>();
@@ -173,29 +178,39 @@ final class Store {
         saveOptions();
     }
 
-    static boolean setCommands(String mute, String ban) {
-        String m = mute.trim().replaceFirst("^/+", "");
-        String b = ban.trim().replaceFirst("^/+", "");
-        if (!m.contains("{nick}") || !b.contains("{nick}")) return false;
-        muteCommand = m;
-        banCommand = b;
-        write("commands", List.of(m, b));
+    /** Sama nazwa ("tempmute") dostaje komplet pól; można też wpisać własny układ. */
+    static boolean addCommand(boolean ban, String input) {
+        String c = input.trim().replaceFirst("^/+", "").trim();
+        if (c.isEmpty()) return false;
+        if (!c.contains(" ")) {
+            c += " {nick} {czas} {jednostka} {powod}";
+        } else {
+            // "nick czas jednostka powod" bez klamer też działa
+            c = c.replaceAll("(?<![{\\p{L}])nick(?![}\\p{L}])", "{nick}")
+                .replaceAll("(?<![{\\p{L}])(czas|wartosc|wartość)(?![}\\p{L}])", "{czas}")
+                .replaceAll("(?<![{\\p{L}])jednostka(?![}\\p{L}])", "{jednostka}")
+                .replaceAll("(?<![{\\p{L}])(powod|powód)(?![}\\p{L}])", "{powod}");
+        }
+        if (!c.contains("{nick}")) return false;
+        List<String> list = ban ? BAN_COMMANDS : MUTE_COMMANDS;
+        if (!list.contains(c)) list.add(c);
+        write(ban ? "bancommands" : "mutecommands", list);
+        selectCommand(ban, c);
         return true;
     }
 
-    static boolean addPreset(String mute, String ban) {
-        if (mute.contains("|") || ban.contains("|") || !setCommands(mute, ban)) return false;
-        String preset = muteCommand + "|" + banCommand;
-        if (!PRESETS.contains(preset)) PRESETS.add(preset);
-        write("presets", PRESETS);
-        return true;
+    static void selectCommand(boolean ban, String command) {
+        if (ban) banCommand = command;
+        else muteCommand = command;
+        write("commands", List.of(muteCommand, banCommand));
     }
 
-    static void removePreset(String preset) {
+    static void removeCommand(boolean ban, String command) {
         // aktywnej nie można usunąć
-        if (preset.equals(muteCommand + "|" + banCommand)) return;
-        PRESETS.remove(preset);
-        write("presets", PRESETS);
+        if (command.equals(ban ? banCommand : muteCommand)) return;
+        List<String> list = ban ? BAN_COMMANDS : MUTE_COMMANDS;
+        list.remove(command);
+        write(ban ? "bancommands" : "mutecommands", list);
     }
 
     static boolean addBanReason(String shortName, String sentence) {

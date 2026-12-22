@@ -44,10 +44,6 @@ final class PunishBar {
     private String command(String nick) {
         if (ban) {
             String template = Store.banCommand;
-            // stara komenda bez {powod}: zostaje sama nazwa, reszta z paska
-            if (!template.contains("{powod}")) {
-                template = template.split(" ")[0] + " {nick} {czas} {jednostka} {powod}";
-            }
             String reasonLine = Store.BAN_REASONS.stream()
                 .filter(r -> Store.word(r).equals(banReason))
                 .findFirst().orElse(Store.BAN_REASONS.get(0));
