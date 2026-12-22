@@ -85,7 +85,7 @@ public class CommandsScreen extends Screen {
         int x = width / 2 - 155;
         context.drawText(textRenderer, title, x, 10, 0xFF404040, false);
         context.drawText(textRenderer, "Mute: {nick} {czas} {jednostka} {powod}", x, 24, 0xFF404040, false);
-        context.drawText(textRenderer, "Ban: {nick}", x, 54, 0xFF404040, false);
+        context.drawText(textRenderer, "Ban: {nick} {czas} {jednostka} {powod}", x, 54, 0xFF404040, false);
         context.drawText(textRenderer, error, x, 112, 0xFFAA0000, false);
     }
 

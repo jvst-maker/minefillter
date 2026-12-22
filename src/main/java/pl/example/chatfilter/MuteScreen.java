@@ -24,6 +24,8 @@ public class MuteScreen extends Screen {
         this.bar = new PunishBar(nick, null);
     }
 
+    void startWithBan() { bar.startWithBan(); }
+
     private int panelWidth() { return Math.min(360, width - 4); }
     private int left() { return (width - panelWidth()) / 2; }
 

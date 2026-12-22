@@ -12,7 +12,9 @@ final class Moderation {
     }
 
     static void ban(Screen parent, String nick) {
-        confirm(parent, nick, Store.banCommand.replace("{nick}", nick));
+        MuteScreen screen = new MuteScreen(parent, nick);
+        screen.startWithBan();
+        MinecraftClient.getInstance().setScreen(screen);
     }
 
     static void confirm(Screen parent, String nick, String command) {

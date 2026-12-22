@@ -1,5 +1,6 @@
 package pl.example.chatfilter;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -19,6 +20,12 @@ final class PunishBar {
     private String reason = "CHAT";
     private boolean silent = true;
     private boolean ban = false; // /mute albo /ban
+    private static final String[] BAN_VALUES = {"1", "3", "7", "14", "30", "90"};
+    private String banValue = "14";
+    private String banUnit = "d";
+    private static String banReason = "cheaty"; // pamiętany do wyłączenia gry
+
+    void startWithBan() { ban = true; }
 
     private int open = -1; // która lista jest rozwinięta
     private int boxX, boxY, boxW;
@@ -36,7 +43,15 @@ final class PunishBar {
     void closeList() { open = -1; }
 
     private String command(String nick) {
-        if (ban) return Store.banCommand.replace("{nick}", nick);
+        if (ban) {
+            String template = Store.banCommand;
+            // stara komenda bez {powod}: zostaje sama nazwa, reszta z paska
+            if (!template.contains("{powod}")) {
+                template = template.split(" ")[0] + " {nick} {czas} {jednostka} {powod}";
+            }
+            return template.replace("{czas}", banValue).replace("{jednostka}", banUnit)
+                .replace("{powod}", banReason).replace("{nick}", nick).trim();
+        }
         String line = Store.REASONS.stream().filter(r -> Store.word(r).equals(reason))
             .findFirst().orElse(Store.REASONS.get(0));
         String text = Store.category(line); // część po "|" to pełne zdanie
@@ -53,7 +68,16 @@ final class PunishBar {
         }, hits);
         c.drawTextWithShadow(font, nick, x + 37, y + 4, 0xFFFFFFFF);
         int bx = x + 37 + font.getWidth(nick) + 4;
-        if (!ban) { // czas, powód i -h dotyczą tylko muta
+        if (ban) {
+            bx = box(c, font, banValue + " ▼", bx, y, 30, 3, hits);
+            bx = box(c, font, banUnit + " ▼", bx, y, 24, 4, hits);
+            button(c, font, "✎ powód", bx, y, 50, () -> {
+                open = -1;
+                MinecraftClient.getInstance().setScreen(
+                    new BanReasonScreen(parent, banReason, text -> banReason = text));
+            }, hits);
+            bx += 52;
+        } else {
             bx = box(c, font, value + " ▼", bx, y, 30, 0, hits);
             bx = box(c, font, unit + " ▼", bx, y, 24, 1, hits);
             bx = box(c, font, (reason.length() > 6 ? reason.substring(0, 6) : reason) + " ▼", bx, y, 46, 2, hits);
@@ -92,10 +116,22 @@ final class PunishBar {
     /** Rysowana na końcu, żeby była nad resztą okna. */
     void drawList(DrawContext c, TextRenderer font, int screenHeight, List<Hit> hits) {
         if (open < 0) return;
-        String[] options = open == 0 ? Store.VALUES.toArray(String[]::new) : open == 1 ? UNITS
-            : Store.REASONS.stream().map(Store::word).toArray(String[]::new);
-        Consumer<String> pick = open == 0 ? v -> value = v
-            : open == 1 ? v -> unit = v : v -> reason = v;
+        String[] options = switch (open) {
+            case 0 -> Store.VALUES.toArray(String[]::new);
+            case 1, 4 -> UNITS;
+            case 3 -> BAN_VALUES;
+            default -> Store.REASONS.stream().map(Store::word).toArray(String[]::new);
+        };
+        int which = open;
+        Consumer<String> pick = v -> {
+            switch (which) {
+                case 0 -> value = v;
+                case 1 -> unit = v;
+                case 3 -> banValue = v;
+                case 4 -> banUnit = v;
+                default -> reason = v;
+            }
+        };
 
         int h = options.length * 14;
         int y = boxY + 16 + h <= screenHeight ? boxY + 16 : Math.max(0, boxY - h);
