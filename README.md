@@ -1,2 +1,15 @@
-# minefillter
-custom chat filter in minecraft
+# Filtr czatu (Fabric, Minecraft 1.21.11)
+
+Zbiera wiadomości z czatu zawierające wybrane słowa.
+
+- **K**: otwiera okno z historią
+- **Wyczyść**: usuwa historię z okna i plik `logs/chatfilter.log`
+- Kliknięcie wiadomości zapisuje nick; lista jest pod przyciskiem **Zapisani gracze**
+- Słowa kluczowe: lista `KEYWORDS` w `ChatFilter.java`
+
+## Budowanie
+`./gradlew build` (Java 21). Plik .jar pojawi się w `build/libs/`.
+Na GitHubie budowanie uruchamia się samo (zakładka Actions).
+
+## Instalacja
+Wymaga Fabric Loader i Fabric API. Skopiuj .jar do folderu `mods`.
