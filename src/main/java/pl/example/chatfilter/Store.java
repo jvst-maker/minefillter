@@ -29,6 +29,7 @@ final class Store {
     static final List<String> PRESETS = new ArrayList<>(); // mute|ban
     static boolean hideShop = false; // ukrywanie ogłoszeń o zakupach
     static boolean privateMessages = false; // czytanie prywatnych, domyślnie wyłączone
+    static boolean privateFilter = true; // czy prywatne muszą mieć słowo z listy
     static boolean sound = true;
     static boolean links = false; // łapanie linków, domyślnie wyłączone
 
@@ -58,6 +59,7 @@ final class Store {
         links = options.contains("links=true");
         hideShop = options.contains("hideShop=true");
         privateMessages = options.contains("private=true");
+        privateFilter = !options.contains("privateFilter=false");
         for (int i = 0; i < L.CODES.length; i++) {
             if (options.contains("language=" + L.CODES[i])) L.language = i;
         }
@@ -158,6 +160,11 @@ final class Store {
         saveOptions();
     }
 
+    static void togglePrivateFilter() {
+        privateFilter = !privateFilter;
+        saveOptions();
+    }
+
     static void toggleLinks() {
         links = !links;
         saveOptions();
@@ -194,7 +201,7 @@ final class Store {
     }
 
     private static void saveOptions() {
-        write("options", List.of("sound=" + sound, "links=" + links, "hideShop=" + hideShop, "private=" + privateMessages, "language=" + L.CODES[L.language]));
+        write("options", List.of("sound=" + sound, "links=" + links, "hideShop=" + hideShop, "private=" + privateMessages, "privateFilter=" + privateFilter, "language=" + L.CODES[L.language]));
     }
 
     static void addHistory(String nick, String command) {

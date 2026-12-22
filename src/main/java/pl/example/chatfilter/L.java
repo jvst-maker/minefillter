@@ -32,6 +32,7 @@ final class L {
         {"Ostatnia kara", "Last punishment", "Letzte Strafe", "Dernière sanction", "Última sanción", "Ultima sanzione"},
         {"Ukryj zakupy: ", "Hide buys: ", "Käufe aus: ", "Sans achats : ", "Sin compras: ", "No acquisti: "},
         {"Wiadomości prywatne: ", "Private messages: ", "Private Nachrichten: ", "Messages privés : ", "Mensajes privados: ", "Messaggi privati: "},
+        {"Filtr prywatnych: ", "PM filter: ", "PN-Filter: ", "Filtre MP : ", "Filtro MP: ", "Filtro PM: "},
         {"Komendy", "Commands", "Befehle", "Commandes", "Comandos", "Comandi"},
         {"Domyślne", "Defaults", "Standard", "Par défaut", "Por defecto", "Predefiniti"},
         {"Każda komenda musi zawierać {nick}", "Each command needs {nick}", "Jeder Befehl braucht {nick}", "Chaque commande doit avoir {nick}", "Cada comando necesita {nick}", "Ogni comando richiede {nick}"},

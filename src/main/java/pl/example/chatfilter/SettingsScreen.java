@@ -38,8 +38,14 @@ public class SettingsScreen extends Screen {
         });
 
         add(Text.literal(L.t("Wiadomości prywatne: ")
-                + (Store.privateMessages ? "§a" + L.t("WŁ") : "§c" + L.t("WYŁ"))), x, 44, 300, () -> {
+                + (Store.privateMessages ? "§a" + L.t("WŁ") : "§c" + L.t("WYŁ"))), x, 44, 184, () -> {
             Store.togglePrivate();
+            clearAndInit();
+        });
+
+        add(Text.literal(L.t("Filtr prywatnych: ")
+                + (Store.privateFilter ? "§a" + L.t("WŁ") : "§c" + L.t("WYŁ"))), x + 188, 44, 112, () -> {
+            Store.togglePrivateFilter();
             clearAndInit();
         });
 

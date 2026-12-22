@@ -137,6 +137,11 @@ public class ChatFilter implements ClientModInitializer {
                 }
             }
         }
+        // filtr prywatnych wyłączony: pokazuj każdą prywatną, także bez słów z listy
+        if (found == null && Store.privateMessages && !Store.privateFilter
+                && PRIVATE.matcher(raw).find()) {
+            found = "PW";
+        }
         if (found == null) return;
 
         // autor: nadawca z gry, potem słowo przed ">" lub "»"; nicki z treści się nie liczą
@@ -151,7 +156,8 @@ public class ChatFilter implements ClientModInitializer {
         }
         String category = found;
         String color = category.equals("WULG") ? "§c" : category.equals("REKLAMA") ? "§6"
-            : category.equals("HELPOP") ? "§d" : "§e";
+            : category.equals("HELPOP") ? "§d"
+            : category.equals("PW") ? "§b" : "§e";
         String time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
 
         String head = "§7[" + time + "]" + (nick == null ? "" : " §a[+]")
