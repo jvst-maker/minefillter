@@ -27,6 +27,7 @@ final class Store {
     static String muteCommand = DEFAULT_MUTE;
     static String banCommand = DEFAULT_BAN;
     static final List<String> PRESETS = new ArrayList<>(); // mute|ban
+    static boolean hideShop = false; // ukrywanie ogłoszeń o zakupach
     static boolean sound = true;
     static boolean links = false; // łapanie linków, domyślnie wyłączone
 
@@ -54,6 +55,7 @@ final class Store {
         read("options", options, List.of("sound=true"));
         sound = !options.contains("sound=false");
         links = options.contains("links=true");
+        hideShop = options.contains("hideShop=true");
         for (int i = 0; i < L.CODES.length; i++) {
             if (options.contains("language=" + L.CODES[i])) L.language = i;
         }
@@ -144,6 +146,11 @@ final class Store {
         saveOptions();
     }
 
+    static void toggleHideShop() {
+        hideShop = !hideShop;
+        saveOptions();
+    }
+
     static void toggleLinks() {
         links = !links;
         saveOptions();
@@ -180,7 +187,7 @@ final class Store {
     }
 
     private static void saveOptions() {
-        write("options", List.of("sound=" + sound, "links=" + links, "language=" + L.CODES[L.language]));
+        write("options", List.of("sound=" + sound, "links=" + links, "hideShop=" + hideShop, "language=" + L.CODES[L.language]));
     }
 
     static void addHistory(String nick, String command) {

@@ -30,6 +30,7 @@ final class L {
         {"Data", "Date", "Datum", "Date", "Fecha", "Data"},
         {"Wiadomość", "Message", "Nachricht", "Message", "Mensaje", "Messaggio"},
         {"Ostatnia kara", "Last punishment", "Letzte Strafe", "Dernière sanction", "Última sanción", "Ultima sanzione"},
+        {"Ukryj zakupy: ", "Hide buys: ", "Käufe aus: ", "Sans achats : ", "Sin compras: ", "No acquisti: "},
         {"Komendy", "Commands", "Befehle", "Commandes", "Comandos", "Comandi"},
         {"Domyślne", "Defaults", "Standard", "Par défaut", "Por defecto", "Predefiniti"},
         {"Każda komenda musi zawierać {nick}", "Each command needs {nick}", "Jeder Befehl braucht {nick}", "Chaque commande doit avoir {nick}", "Cada comando necesita {nick}", "Ogni comando richiede {nick}"},

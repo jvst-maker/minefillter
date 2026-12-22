@@ -104,6 +104,9 @@ public class ChatFilter implements ClientModInitializer {
         RECENT.add(raw);
         if (RECENT.size() > 20) RECENT.remove(0);
 
+        // ogłoszenia serwera o zakupach; wiadomości graczy (z "»") nigdy nie są pomijane
+        if (Store.hideShop && sender == null && !raw.contains("»") && isShopMessage(raw)) return;
+
         // tylko helpop i słowa z listy filtra
         String found = null;
         if (raw.toLowerCase(Locale.ROOT).contains("helpop")) {
@@ -144,6 +147,12 @@ public class ChatFilter implements ClientModInitializer {
         }
 
         save("[" + LocalDate.now() + " " + time + "] " + (nick == null ? "" : "<" + nick + "> ") + raw);
+    }
+
+    private static boolean isShopMessage(String raw) {
+        String text = raw.toLowerCase(Locale.ROOT);
+        return List.of("zakup w /sklep", "link do sklepu", "zakupił", "zakupil").stream()
+            .anyMatch(text::contains);
     }
 
     private static void save(String line) {
