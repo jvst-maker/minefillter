@@ -22,6 +22,11 @@ final class Store {
     static final List<String> VALUES = new ArrayList<>();
     static final List<String> HISTORY = new ArrayList<>();  // data|nick|komenda
     static final List<String> NOTES = new ArrayList<>();    // nick|notatka
+    static final String DEFAULT_MUTE = "mute {nick} {czas} {jednostka} {powod}";
+    static final String DEFAULT_BAN = "ban {nick} shop";
+    static String muteCommand = DEFAULT_MUTE;
+    static String banCommand = DEFAULT_BAN;
+    static final List<String> PRESETS = new ArrayList<>(); // mute|ban
     static boolean sound = true;
     static boolean links = false; // łapanie linków, domyślnie wyłączone
 
@@ -35,6 +40,16 @@ final class Store {
         read("values", VALUES, List.of("1", "2", "3", "6", "10", "12", "20", "24", "30"));
         read("punishments", HISTORY, List.of());
         read("notes", NOTES, List.of());
+        List<String> commands = new ArrayList<>();
+        read("commands", commands, List.of(DEFAULT_MUTE, DEFAULT_BAN));
+        if (commands.size() == 2) {
+            muteCommand = commands.get(0);
+            banCommand = commands.get(1);
+        }
+        // obecne komendy zawsze są na liście
+        String current = muteCommand + "|" + banCommand;
+        read("presets", PRESETS, List.of(current));
+        if (!PRESETS.contains(current)) PRESETS.add(current);
         List<String> options = new ArrayList<>();
         read("options", options, List.of("sound=true"));
         sound = !options.contains("sound=false");
@@ -132,6 +147,31 @@ final class Store {
     static void toggleLinks() {
         links = !links;
         saveOptions();
+    }
+
+    static boolean setCommands(String mute, String ban) {
+        String m = mute.trim().replaceFirst("^/+", "");
+        String b = ban.trim().replaceFirst("^/+", "");
+        if (!m.contains("{nick}") || !b.contains("{nick}")) return false;
+        muteCommand = m;
+        banCommand = b;
+        write("commands", List.of(m, b));
+        return true;
+    }
+
+    static boolean addPreset(String mute, String ban) {
+        if (mute.contains("|") || ban.contains("|") || !setCommands(mute, ban)) return false;
+        String preset = muteCommand + "|" + banCommand;
+        if (!PRESETS.contains(preset)) PRESETS.add(preset);
+        write("presets", PRESETS);
+        return true;
+    }
+
+    static void removePreset(String preset) {
+        // aktywnej nie można usunąć
+        if (preset.equals(muteCommand + "|" + banCommand)) return;
+        PRESETS.remove(preset);
+        write("presets", PRESETS);
     }
 
     static void nextLanguage() {

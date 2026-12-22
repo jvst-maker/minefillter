@@ -64,7 +64,7 @@ public class HistoryScreen extends Screen {
         String[] p = line.split("\\|", 3);
         if (p.length < 3) return line;
         String date = p[0].replace(" ", ", ");
-        String tag = p[2].startsWith("/ban") ? "§c[BAN]" : "§6[MUTE]";
+        String tag = p[2].split(" ")[0].equals("/" + Store.banCommand.split(" ")[0]) ? "§c[BAN]" : "§6[MUTE]";
         return "§7[" + date + "] " + tag + " §b<" + p[1] + "> §f" + p[2];
     }
 

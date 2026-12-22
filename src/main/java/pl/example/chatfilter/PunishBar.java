@@ -38,7 +38,8 @@ final class PunishBar {
         String line = Store.REASONS.stream().filter(r -> Store.word(r).equals(reason))
             .findFirst().orElse(Store.REASONS.get(0));
         String text = Store.category(line); // część po "|" to pełne zdanie
-        return "mute " + nick + " " + value + " " + unit + " " + text + (silent ? " -h" : "");
+        return Store.muteCommand.replace("{czas}", value).replace("{jednostka}", unit)
+            .replace("{powod}", text).replace("{nick}", nick) + (silent ? " -h" : "");
     }
 
     void draw(DrawContext c, TextRenderer font, Screen parent, String nick,

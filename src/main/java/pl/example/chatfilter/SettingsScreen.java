@@ -59,11 +59,13 @@ public class SettingsScreen extends Screen {
             });
         }
 
-        add(Text.literal(L.t("Następna strona")), width / 2 - 105, height - 28, 100, () -> {
+        add(Text.literal(L.t("Następna strona")), width / 2 - 155, height - 28, 100, () -> {
             page++;
             clearAndInit();
         });
-        add(Text.literal(L.t("Wróć")), width / 2 + 5, height - 28, 100, this::close);
+        add(Text.literal(L.t("Komendy")), width / 2 - 50, height - 28, 100,
+            () -> client.setScreen(new CommandsScreen(this)));
+        add(Text.literal(L.t("Wróć")), width / 2 + 55, height - 28, 100, this::close);
     }
 
     private TextFieldWidget field(int x, int y, int w, String hint) {

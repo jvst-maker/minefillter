@@ -12,7 +12,7 @@ final class Moderation {
     }
 
     static void ban(Screen parent, String nick) {
-        confirm(parent, nick, "ban " + nick + " shop");
+        confirm(parent, nick, Store.banCommand.replace("{nick}", nick));
     }
 
     static void confirm(Screen parent, String nick, String command) {
