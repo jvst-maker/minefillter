@@ -1,3 +1,5 @@
+<img src="src/main/resources/assets/chatfilter/icon.png" width="128">
+
 # Filtr czatu (Fabric, Minecraft 1.21.11)
 
 Zbiera wiadomości z czatu zawierające wybrane słowa.

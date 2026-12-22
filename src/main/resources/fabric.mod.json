@@ -4,6 +4,7 @@
   "version": "${version}",
   "name": "Filtr czatu",
   "description": "Zbiera wiadomości z czatu zawierające wybrane słowa.",
+  "icon": "assets/chatfilter/icon.png",
   "environment": "client",
   "entrypoints": { "client": ["pl.example.chatfilter.ChatFilter"] },
   "depends": {
