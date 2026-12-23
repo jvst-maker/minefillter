@@ -11,7 +11,7 @@ dependencies {
 
 processResources {
     def version = project.version
-    def shortVersion = version.toString().tokenize('.').take(2).join('.')
+    def shortVersion = version.toString()
     inputs.property "version", version
     filesMatching("fabric.mod.json") { expand "version": version, "shortVersion": shortVersion }
 }
@@ -22,5 +22,5 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 remapJar {
-    archiveFileName = "Chatfilter-${project.version.toString().tokenize('.').take(2).join('.')}v.jar"
+    archiveFileName = "Chatfilter-${project.version}v.jar"
 }

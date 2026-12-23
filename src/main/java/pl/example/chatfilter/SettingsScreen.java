@@ -53,14 +53,12 @@ public class SettingsScreen extends Screen {
             clearAndInit();
         });
 
-        add(Text.literal((section.equals("mute") ? "§e" : "") + "Powody mutów"), x, 68, 98, () -> show("mute"));
-        add(Text.literal((section.equals("ban") ? "§e" : "") + "Powody bana"), x + 101, 68, 98, () -> show("ban"));
-        add(Text.literal(L.t("Blokowane strony")), x + 202, 68, 98,
+        add(Text.literal((section.equals("mute") ? "§e" : "") + "Powody mutów"), x, 68, 148, () -> show("mute"));
+        add(Text.literal((section.equals("ban") ? "§e" : "") + "Powody bana"), x + 152, 68, 148, () -> show("ban"));
+        add(Text.literal(L.t("Blokowane strony")), x, 90, 148,
             () -> client.setScreen(new BlockedScreen(this)));
-
-        addDrawableChild(ButtonWidget.builder(Text.literal("Auto-mute"),
-                b -> client.setScreen(new AutoMuteScreen(this)))
-            .dimensions(x + 202, 5, 98, 16).build());
+        add(Text.literal("Auto-mute"), x + 152, 90, 148,
+            () -> client.setScreen(new AutoMuteScreen(this)));
 
         int pages = section.isEmpty() ? 1 : reasonSection(x);
 
@@ -86,9 +84,9 @@ public class SettingsScreen extends Screen {
     /** Pola i lista powodów pod przyciskami; zwraca liczbę stron. */
     private int reasonSection(int x) {
         boolean ban = section.equals("ban");
-        shortName = field(x, 106, 56, "Skrót", 10, shortName);
-        sentence = field(x + 60, 106, 176, "Pełne zdanie powodu", 150, sentence);
-        add(Text.literal("§a[+]§r " + L.t("Dodaj")), x + 240, 106, 60, () -> {
+        shortName = field(x, 128, 56, "Skrót", 10, shortName);
+        sentence = field(x + 60, 128, 176, "Pełne zdanie powodu", 150, sentence);
+        add(Text.literal("§a[+]§r " + L.t("Dodaj")), x + 240, 128, 60, () -> {
             if (!shortName.getText().isBlank() && !sentence.getText().isBlank()) {
                 if (ban) Store.addBanReason(shortName.getText(), sentence.getText());
                 else Store.addReason(shortName.getText(), sentence.getText());
@@ -100,9 +98,9 @@ public class SettingsScreen extends Screen {
 
         if (!ban) { // czasy mutów do wyboru w pasku
             boolean fresh = values == null;
-            values = field(x, 128, 236, "Czasy, np. 1,5,10,30", 100, values);
+            values = field(x, 150, 236, "Czasy, np. 1,5,10,30", 100, values);
             if (fresh) values.setText(String.join(",", Store.VALUES));
-            add(Text.literal(L.t("Zapisz")), x + 240, 128, 60, () -> {
+            add(Text.literal(L.t("Zapisz")), x + 240, 150, 60, () -> {
                 Store.setValues(values.getText());
                 values = null;
                 clearAndInit();
@@ -110,7 +108,7 @@ public class SettingsScreen extends Screen {
         }
 
         List<String> reasons = ban ? Store.BAN_REASONS : Store.REASONS;
-        int top = ban ? 130 : 152;
+        int top = ban ? 152 : 174;
         int perPage = Math.max(1, (height - top - 32) / 20);
         int pages = Math.max(1, (reasons.size() + perPage - 1) / perPage);
         page = page % pages;
@@ -152,7 +150,7 @@ public class SettingsScreen extends Screen {
         context.drawText(textRenderer, title, width / 2 - 150, 10, 0xFF404040, false);
         if (!section.isEmpty()) {
             context.drawText(textRenderer, section.equals("ban") ? "Powody bana" : "Powody mutów",
-                width / 2 - 150, 96, 0xFF404040, false);
+                width / 2 - 150, 118, 0xFF404040, false);
         }
     }
 
