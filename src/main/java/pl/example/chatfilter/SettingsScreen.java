@@ -137,12 +137,7 @@ public class SettingsScreen extends Screen {
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
         super.renderBackground(context, mouseX, mouseY, delta);
-        if (section.isEmpty()) {
-            McPanel.panel(context, width / 2 - 158, 4, 316, height - 8);
-        } else { // górny panel z ustawieniami i dolny z powodami
-            McPanel.panel(context, width / 2 - 158, 4, 316, 88);
-            McPanel.panel(context, width / 2 - 158, 92, 316, height - 96);
-        }
+        McPanel.panel(context, width / 2 - 158, 4, 316, height - 8); // jeden panel, bez przerwy
     }
 
     @Override
