@@ -196,7 +196,7 @@ public class ChatFilter implements ClientModInitializer {
         String time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
 
         String head = "§7[" + time + "]" + (nick == null ? "" : " §a[+]")
-            + " " + color + "[" + category + "]" + (nick == null || text.contains(nick) ? "" : " §b<" + nick + ">") + " §r"
+            + (category.equals("SPRAWDZANIE") ? "" : " " + color + "[" + category + "]") + (nick == null || text.contains(nick) ? "" : " §b<" + nick + ">") + " §r"
             + (category.equals("KONSOLA") ? "\n" : ""); // blok jak na czacie
         Entry entry = new Entry(Text.literal(head).append(msg), nick, text, category);
         entry.before.addAll(before);
