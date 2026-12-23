@@ -24,7 +24,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -62,6 +64,19 @@ public class ChatFilter implements ClientModInitializer {
             if (!overlay) collect(msg, null);
         });
 
+        // blokowane strony: wiadomość nie trafia do czatu gry, ale zostaje w oknie filtra
+        ClientReceiveMessageEvents.ALLOW_CHAT.register(
+            (msg, signed, sender, params, time) -> !hidden(msg));
+        ClientReceiveMessageEvents.ALLOW_GAME.register(
+            (msg, overlay) -> overlay || !hidden(msg));
+        ClientReceiveMessageEvents.CHAT_CANCELED.register(
+            (msg, signed, sender, params, time) -> {
+                if (hidden(msg)) collect(msg, sender == null ? null : sender.name());
+            });
+        ClientReceiveMessageEvents.GAME_CANCELED.register((msg, overlay) -> {
+            if (!overlay && hidden(msg)) collect(msg, null);
+        });
+
         Store.load();
 
         KeyBinding key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -71,6 +86,65 @@ public class ChatFilter implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (key.wasPressed()) client.setScreen(new FilterScreen());
         });
+    }
+
+    // HelpOp, konsola, sprawdzanie i nieczytane prywatne zawsze zostają w czacie
+    private static boolean hidden(Text msg) {
+        if (!Store.hideBlocked) return false;
+        String raw = msg.getString().replaceAll("§.", "");
+        if (!Store.privateMessages && PRIVATE.matcher(raw).find()) return false;
+        if (raw.toLowerCase(Locale.ROOT).contains("helpop") || CHECK.matcher(Clean.sector(raw)).find()
+                || Clean.fromConsole(raw) || Clean.punishment(raw)) return false;
+        return Links.blocked(raw, Store.BLOCKED);
+    }
+
+    private static final Map<String, Long> LAST_LINK = new HashMap<>(); // nick|strona
+    private static final Map<String, Long> LAST_MUTE = new HashMap<>(); // nick
+
+    // ten sam gracz wysłał link do tej samej strony przed upływem ustawionego czasu
+    private static void autoMute(String raw, String sender) {
+        if (!Store.autoMute) return;
+        var client = MinecraftClient.getInstance();
+        var network = client.getNetworkHandler();
+        if (network == null || client.player == null) return;
+        // zgłoszenia, kary, konsola i prywatne nigdy nie dają muta
+        if (PRIVATE.matcher(raw).find() || raw.toLowerCase(Locale.ROOT).contains("helpop")
+                || CHECK.matcher(Clean.sector(raw)).find()
+                || Clean.fromConsole(raw) || Clean.punishment(raw)) return;
+        String nick = sender != null ? sender : chatAuthor(raw);
+        // tylko gracz online i nigdy ja sam
+        if (nick == null || network.getPlayerList().stream()
+                .noneMatch(p -> p.getProfile().name().equals(nick))
+                || nick.equalsIgnoreCase(client.player.getGameProfile().name())) return;
+
+        long now = System.currentTimeMillis();
+        boolean tooSoon = false;
+        for (String line : Store.LIMITS) {
+            String site = Store.word(line);
+            if (!Links.blocked(raw, List.of(site))) continue;
+            Long last = LAST_LINK.put(nick + "|" + site, now);
+            if (last != null && now - last < Store.seconds(Store.category(line)) * 1000L) tooSoon = true;
+        }
+        // jeden mute na minutę, żeby seria wiadomości nie wysłała kilku komend
+        if (!tooSoon || now - LAST_MUTE.getOrDefault(nick, 0L) < 60_000) return;
+        if (!nick.matches("\\.?[A-Za-z0-9_]{1,16}")) return;
+        LAST_MUTE.put(nick, now);
+        String command = Store.autoMuteCommand.replace("{nick}", nick);
+        client.execute(() -> {
+            if (client.getNetworkHandler() == null || client.player == null) return;
+            client.getNetworkHandler().sendChatCommand(command);
+            Store.addHistory(nick, command);
+            client.player.sendMessage(Text.literal("§c[Auto-mute] " + nick), false);
+        });
+    }
+
+    // autor zwykłej wiadomości: słowo przed "»" / ">", a bez strzałki przed ":"
+    private static String chatAuthor(String raw) {
+        String text = Clean.sector(raw);
+        if (text.indexOf('»') >= 0 || text.indexOf('>') >= 0) return authorBeforeArrow(text);
+        var m = Pattern.compile("^[^:]*?([A-Za-z0-9_]{3,16})\\s*:")
+            .matcher(text.replaceAll("\\[[^\\]]*\\]", " "));
+        return m.find() ? m.group(1) : null;
     }
 
     // Dla czatu z pluginów: pierwszy nick gracza online, który pada w wiadomości
@@ -126,6 +200,8 @@ public class ChatFilter implements ClientModInitializer {
         // prywatne pomijane w całości: także w kontekście i w logu
         if (!Store.privateMessages && PRIVATE.matcher(raw).find()) return;
 
+        autoMute(raw, sender);
+
         WAITING.forEach(e -> e.after.add(raw));
         WAITING.removeIf(e -> e.after.size() >= 3);
         List<String> before = new ArrayList<>(RECENT.subList(Math.max(0, RECENT.size() - 3), RECENT.size()));
@@ -156,6 +232,8 @@ public class ChatFilter implements ClientModInitializer {
             found = "KONSOLA";
         } else if (raw.toLowerCase(Locale.ROOT).contains("helpop")) {
             found = "HELPOP";
+        } else if (Links.blocked(raw, Store.BLOCKED)) {
+            found = "REKLAMA";
         } else if (Store.links && Links.found(raw, Store.KEYWORDS.stream()
                 .filter(l -> Store.category(l).equals("DOZWOLONE")).map(Store::word).toList())) {
             found = "REKLAMA";

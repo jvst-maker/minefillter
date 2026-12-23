@@ -35,7 +35,80 @@ final class Store {
     static boolean sound = true;
     static boolean links = false; // łapanie linków, domyślnie wyłączone
 
+    static final List<String> BLOCKED = new ArrayList<>(); // blokowane strony
+    static boolean hideBlocked = true; // czy ukrywać je w czacie gry
+
+    static boolean addBlocked(String input) {
+        boolean added = false;
+        for (String part : input.split("[,; |\\n]+")) {
+            String site = Links.domain(part);
+            if (!site.contains(".")) continue;
+            if (!BLOCKED.contains(site)) BLOCKED.add(site);
+            added = true;
+        }
+        if (added) write("blocked", BLOCKED);
+        return added;
+    }
+
+    static void removeBlocked(String site) {
+        BLOCKED.remove(site);
+        write("blocked", BLOCKED);
+    }
+
+    static void toggleHideBlocked() {
+        hideBlocked = !hideBlocked;
+        saveOptions();
+    }
+
+    static final List<String> LIMITS = new ArrayList<>(); // strona|sekundy
+    static final String DEFAULT_AUTO_MUTE = "mute {nick} 10 m reklamowanie na chacie";
+    static String autoMuteCommand = DEFAULT_AUTO_MUTE;
+    static boolean autoMute = false; // domyślnie wyłączone
+
+    /** "30", "30s", "2m", "2 min", "1h" -> sekundy; 0 gdy nie da się odczytać. */
+    static int seconds(String input) {
+        var m = java.util.regex.Pattern.compile("([0-9]{1,4}) *(s|sek|m|min|h)?")
+            .matcher(input.trim().toLowerCase(Locale.ROOT));
+        if (!m.matches()) return 0;
+        String unit = m.group(2) == null ? "s" : m.group(2);
+        int factor = unit.equals("h") ? 3600 : unit.startsWith("m") ? 60 : 1;
+        return Integer.parseInt(m.group(1)) * factor;
+    }
+
+    static boolean addLimit(String input, String time) {
+        String site = Links.domain(input);
+        int s = seconds(time);
+        if (!site.contains(".") || site.contains(" ") || site.contains("|") || s <= 0) return false;
+        LIMITS.removeIf(line -> word(line).equals(site));
+        LIMITS.add(site + "|" + s);
+        write("limits", LIMITS);
+        return true;
+    }
+
+    static void removeLimit(String line) {
+        LIMITS.remove(line);
+        write("limits", LIMITS);
+    }
+
+    static boolean setAutoMuteCommand(String input) {
+        String c = input.trim().replaceFirst("^/+", "");
+        if (!c.contains("{nick}")) return false;
+        autoMuteCommand = c;
+        write("automutecommand", List.of(c));
+        return true;
+    }
+
+    static void toggleAutoMute() {
+        autoMute = !autoMute;
+        saveOptions();
+    }
+
     static void load() {
+        read("limits", LIMITS, List.of());
+        List<String> auto = new ArrayList<>();
+        read("automutecommand", auto, List.of(DEFAULT_AUTO_MUTE));
+        if (!auto.isEmpty()) autoMuteCommand = auto.get(0);
+        read("blocked", BLOCKED, List.of());
         read("players", SAVED, List.of());
         read("keywords", KEYWORDS, List.of("shop|REKLAMA", "sklep|REKLAMA", "cwel|WULG"));
         read("reasons", REASONS, List.of(
@@ -64,6 +137,8 @@ final class Store {
         List<String> options = new ArrayList<>();
         read("options", options, List.of("sound=true"));
         sound = !options.contains("sound=false");
+        autoMute = options.contains("autoMute=true");
+        hideBlocked = !options.contains("hideBlocked=false");
         links = options.contains("links=true");
         hideShop = options.contains("hideShop=true");
         privateMessages = options.contains("private=true");
@@ -234,7 +309,7 @@ final class Store {
     }
 
     private static void saveOptions() {
-        write("options", List.of("sound=" + sound, "links=" + links, "hideShop=" + hideShop, "private=" + privateMessages, "privateFilter=" + privateFilter, "language=" + L.CODES[L.language]));
+        write("options", List.of("sound=" + sound, "links=" + links, "hideShop=" + hideShop, "private=" + privateMessages, "privateFilter=" + privateFilter, "language=" + L.CODES[L.language], "hideBlocked=" + hideBlocked, "autoMute=" + autoMute));
     }
 
     static void addHistory(String nick, String command) {
