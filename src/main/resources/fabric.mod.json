@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "chatfilter",
   "version": "${version}",
-  "name": "Chat filter ${shortVersion}v",
+  "name": "Chat filter",
   "description": "Zbiera wiadomości z czatu zawierające wybrane słowa.",
   "icon": "assets/chatfilter/icon.png",
   "environment": "client",

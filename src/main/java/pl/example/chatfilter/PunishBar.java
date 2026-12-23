@@ -19,7 +19,7 @@ final class PunishBar {
     private String reason = "CHAT";
     private boolean silent = true;
     private boolean ban = false; // /mute albo /ban
-    private static final String[] BAN_VALUES = {"1", "3", "7", "14", "30", "90"};
+    private static final String[] BAN_VALUES = {"1", "3", "7", "14", "21", "30", "90", "PERM"};
     private String banValue = "14";
     private String banUnit = "d";
     private String banReason = "CHEATY"; // skrót z tabelki w ustawieniach
@@ -47,6 +47,10 @@ final class PunishBar {
             String reasonLine = Store.BAN_REASONS.stream()
                 .filter(r -> Store.word(r).equals(banReason))
                 .findFirst().orElse(Store.BAN_REASONS.get(0));
+            if (banValue.equals("PERM")) { // na zawsze: bez wartości i jednostki
+                template = template.replace("{czas}", "").replace("{jednostka}", "")
+                    .replaceAll(" {2,}", " ");
+            }
             return template.replace("{czas}", banValue).replace("{jednostka}", banUnit)
                 .replace("{powod}", Store.category(reasonLine)).replace("{nick}", nick).trim();
         }
@@ -67,8 +71,9 @@ final class PunishBar {
         c.drawTextWithShadow(font, nick, x + 37, y + 4, 0xFFFFFFFF);
         int bx = x + 37 + font.getWidth(nick) + 4;
         if (ban) {
-            bx = box(c, font, banValue + " ▼", bx, y, 30, 3, hits);
-            bx = box(c, font, banUnit + " ▼", bx, y, 24, 4, hits);
+            boolean perm = banValue.equals("PERM");
+            bx = box(c, font, banValue + " ▼", bx, y, perm ? 42 : 30, 3, hits);
+            if (!perm) bx = box(c, font, banUnit + " ▼", bx, y, 24, 4, hits);
             String shown = Store.BAN_REASONS.stream().anyMatch(r -> Store.word(r).equals(banReason))
                 ? banReason : Store.word(Store.BAN_REASONS.get(0));
             bx = box(c, font, (shown.length() > 6 ? shown.substring(0, 6) : shown) + " ▼", bx, y, 50, 5, hits);

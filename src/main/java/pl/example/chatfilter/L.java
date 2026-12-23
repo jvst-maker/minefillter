@@ -54,8 +54,6 @@ final class L {
         {"WYŚLIJ", "SEND", "SENDEN", "ENVOYER", "ENVIAR", "INVIA"},
         {". wykroczenie", ". offence", ". Verstoß", ". infraction", ". infracción", ". infrazione"},
         {"Filtr", "Filter", "Filter", "Filtre", "Filtro", "Filtro"},
-        {"Blokowane strony", "Blocked sites", "Gesperrte Seiten", "Sites bloqués", "Webs bloqueadas", "Siti bloccati"},
-        {"Ukrywaj w czacie: ", "Hide in chat: ", "Im Chat aus: ", "Masquer du chat : ", "Ocultar en chat: ", "Nascondi in chat: "},
         {"Język", "Language", "Sprache", "Langue", "Idioma", "Lingua"}
     };
 
