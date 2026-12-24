@@ -1,10 +1,10 @@
 package pl.example.chatfilter;
 
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.network.chat.Component;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -60,15 +60,15 @@ final class PunishBar {
             .replace("{powod}", text).replace("{nick}", nick) + (silent ? " -h" : "");
     }
 
-    void draw(DrawContext c, TextRenderer font, Screen parent, String nick,
+    void draw(GuiGraphicsExtractor c, Font font, Screen parent, String nick,
               int x, int y, int width, List<Hit> hits) {
         // przełącznik /mute <-> /ban, za nim nick
         button(c, font, ban ? "§c/ban" : "§e/mute", x, y, 34, () -> {
             ban = !ban;
             open = -1;
         }, hits);
-        c.drawTextWithShadow(font, nick, x + 37, y + 4, 0xFFFFFFFF);
-        int bx = x + 37 + font.getWidth(nick) + 4;
+        c.text(font, nick, x + 37, y + 4, 0xFFFFFFFF);
+        int bx = x + 37 + font.width(nick) + 4;
         if (ban) {
             bx = box(c, font, banValue + " ▼", bx, y, banValue.equals("PERM") ? 44 : 30, 3, hits);
             if (!banValue.equals("PERM")) bx = box(c, font, banUnit + " ▼", bx, y, 24, 4, hits);
@@ -85,13 +85,13 @@ final class PunishBar {
         button(c, font, "§a" + L.t("WYŚLIJ"), bx, y, 44,
             () -> Moderation.confirm(parent, nick, command(nick)), hits);
 
-        List<OrderedText> preview = font.wrapLines(Text.literal("/" + command(nick)), width);
+        List<FormattedCharSequence> preview = font.split(Component.literal("/" + command(nick)), width);
         for (int i = 0; i < Math.min(2, preview.size()); i++) {
-            c.drawTextWithShadow(font, preview.get(i), x, y + 19 + i * 10, 0xFFAAAAAA);
+            c.text(font, preview.get(i), x, y + 19 + i * 10, 0xFFAAAAAA);
         }
     }
 
-    private int box(DrawContext c, TextRenderer font, String label, int x, int y, int w,
+    private int box(GuiGraphicsExtractor c, Font font, String label, int x, int y, int w,
                     int id, List<Hit> hits) {
         button(c, font, label, x, y, w, () -> open = open == id ? -1 : id, hits);
         if (open == id) {
@@ -102,17 +102,17 @@ final class PunishBar {
         return x + w + 2;
     }
 
-    private static void button(DrawContext c, TextRenderer font, String label, int x, int y, int w,
+    private static void button(GuiGraphicsExtractor c, Font font, String label, int x, int y, int w,
                                Runnable action, List<Hit> hits) {
         c.fill(x, y, x + w, y + 16, 0xFF000000);
         c.fill(x + 1, y + 1, x + w - 1, y + 15, 0xFF6F6F6F);
         c.fill(x + 1, y + 1, x + w - 1, y + 2, 0xFFAAAAAA);
-        c.drawCenteredTextWithShadow(font, label, x + w / 2, y + 4, 0xFFFFFFFF);
+        c.centeredText(font, label, x + w / 2, y + 4, 0xFFFFFFFF);
         hits.add(new Hit(x, y, w, 16, action));
     }
 
     /** Rysowana na końcu, żeby była nad resztą okna. */
-    void drawList(DrawContext c, TextRenderer font, int screenHeight, List<Hit> hits) {
+    void drawList(GuiGraphicsExtractor c, Font font, int screenHeight, List<Hit> hits) {
         if (open < 0) return;
         String[] options = switch (open) {
             case 0 -> Store.VALUES.toArray(String[]::new);

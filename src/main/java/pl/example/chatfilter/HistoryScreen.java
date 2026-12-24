@@ -1,11 +1,11 @@
 package pl.example.chatfilter;
 
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.Text;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -19,40 +19,40 @@ public class HistoryScreen extends Screen {
     private final List<Hit> hits = new ArrayList<>(); // przyciski [x]
 
     public HistoryScreen(Screen parent) {
-        super(Text.literal(L.t("Historia kar (wysłane komendy)")));
+        super(Component.literal(L.t("Historia kar (wysłane komendy)")));
         this.parent = parent;
     }
 
     @Override
     protected void init() {
-        addDrawableChild(ButtonWidget.builder(Text.literal(L.t("Wróć")), b -> close())
-            .dimensions(width / 2 + 5, height - 30, 100, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal(L.t("Eksport do pliku")), b -> {
+        addRenderableWidget(Button.builder(Component.literal(L.t("Wróć")), b -> onClose())
+            .bounds(width / 2 + 5, height - 30, 100, 20).build());
+        addRenderableWidget(Button.builder(Component.literal(L.t("Eksport do pliku")), b -> {
             try {
                 status = "chatfilter-export/" + Store.exportHistory();
             } catch (IOException e) {
                 status = L.t("Błąd zapisu");
             }
-        }).dimensions(width / 2 - 105, height - 30, 100, 20).build());
+        }).bounds(width / 2 - 105, height - 30, 100, 20).build());
     }
 
     @Override
-    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        super.renderBackground(context, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        super.extractBackground(context, mouseX, mouseY, delta);
         McPanel.panel(context, 4, 4, width - 8, height - 8);
         McPanel.slot(context, 10, 22, width - 20, height - 66);
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        super.render(context, mouseX, mouseY, delta);
-        context.drawText(textRenderer, title, 12, 11, 0xFF404040, false);
-        context.drawText(textRenderer, status, 12, height - 41, 0xFF006600, false);
-        List<OrderedText> lines = new ArrayList<>();
+    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(context, mouseX, mouseY, delta);
+        context.text(font, title, 12, 11, 0xFF404040, false);
+        context.text(font, status, 12, height - 41, 0xFF006600, false);
+        List<FormattedCharSequence> lines = new ArrayList<>();
         List<Integer> owners = new ArrayList<>(); // numer wpisu dla pierwszej linii, inaczej -1
         for (int i = Store.HISTORY.size() - 1; i >= 0; i--) {
             int before = lines.size();
-            lines.addAll(textRenderer.wrapLines(Text.literal(format(Store.HISTORY.get(i))), width - 52));
+            lines.addAll(font.split(Component.literal(format(Store.HISTORY.get(i))), width - 52));
             for (int j = before; j < lines.size(); j++) owners.add(j == before ? i : -1);
         }
         int visible = Math.max(1, (height - 74) / 10);
@@ -62,10 +62,10 @@ public class HistoryScreen extends Screen {
             int y = 27 + (i - scroll) * 10;
             int index = owners.get(i);
             if (index >= 0) {
-                context.drawTextWithShadow(textRenderer, "§c[x]", 14, y, 0xFFFFFFFF);
-                hits.add(new Hit(14, y, textRenderer.getWidth("[x]"), 10, () -> Store.removeHistory(index)));
+                context.text(font, "§c[x]", 14, y, 0xFFFFFFFF);
+                hits.add(new Hit(14, y, font.width("[x]"), 10, () -> Store.removeHistory(index)));
             }
-            context.drawTextWithShadow(textRenderer, lines.get(i), 32, y, 0xFFFFFFFF);
+            context.text(font, lines.get(i), 32, y, 0xFFFFFFFF);
         }
     }
 
@@ -79,7 +79,7 @@ public class HistoryScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         if (click.button() == 0) {
             for (Hit hit : hits) {
                 if (hit.contains(click.x(), click.y())) {
@@ -99,7 +99,7 @@ public class HistoryScreen extends Screen {
     }
 
     @Override
-    public void close() {
-        client.setScreen(parent);
+    public void onClose() {
+        minecraft.setScreen(parent);
     }
 }

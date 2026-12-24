@@ -2,17 +2,17 @@ package pl.example.chatfilter;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.KeyMapping;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
 
 public class ChatFilter implements ClientModInitializer {
     public static final class Entry {
-        Text text; // kara dostaje kolejne linie (Powód, Wygasa)
+        Component text; // kara dostaje kolejne linie (Powód, Wygasa)
         String raw;
         final String nick, category;
         final LocalDate date = LocalDate.now();
@@ -41,7 +41,7 @@ public class ChatFilter implements ClientModInitializer {
         final List<String> before = new ArrayList<>();
         final List<String> after = new ArrayList<>();
 
-        Entry(Text text, String nick, String raw, String category) {
+        Entry(Component text, String nick, String raw, String category) {
             this.text = text;
             this.nick = nick;
             this.raw = raw;
@@ -79,17 +79,17 @@ public class ChatFilter implements ClientModInitializer {
 
         Store.load();
 
-        KeyBinding key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-            "Otwórz filtr czatu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K,
-            KeyBinding.Category.create(Identifier.of("chatfilter", "main"))));
+        KeyMapping key = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+            "Otwórz filtr czatu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K,
+            KeyMapping.Category.register(Identifier.fromNamespaceAndPath("chatfilter", "main"))));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (key.wasPressed()) client.setScreen(new FilterScreen());
+            while (key.consumeClick()) client.setScreen(new FilterScreen());
         });
     }
 
     // HelpOp, konsola, sprawdzanie i nieczytane prywatne zawsze zostają w czacie
-    private static boolean hidden(Text msg) {
+    private static boolean hidden(Component msg) {
         if (!Store.hideBlocked) return false;
         String raw = msg.getString().replaceAll("§.", "");
         if (!Store.privateMessages && PRIVATE.matcher(raw).find()) return false;
@@ -104,8 +104,8 @@ public class ChatFilter implements ClientModInitializer {
     // ten sam gracz wysłał link do tej samej strony przed upływem ustawionego czasu
     private static void autoMute(String raw, String sender) {
         if (!Store.autoMute) return;
-        var client = MinecraftClient.getInstance();
-        var network = client.getNetworkHandler();
+        var client = Minecraft.getInstance();
+        var network = client.getConnection();
         if (network == null || client.player == null) return;
         // zgłoszenia, kary, konsola i prywatne nigdy nie dają muta
         if (PRIVATE.matcher(raw).find() || raw.toLowerCase(Locale.ROOT).contains("helpop")
@@ -113,7 +113,7 @@ public class ChatFilter implements ClientModInitializer {
                 || Clean.fromConsole(raw) || Clean.punishment(raw)) return;
         String nick = sender != null ? sender : chatAuthor(raw);
         // tylko gracz online i nigdy ja sam
-        if (nick == null || network.getPlayerList().stream()
+        if (nick == null || network.getOnlinePlayers().stream()
                 .noneMatch(p -> p.getProfile().name().equals(nick))
                 || nick.equalsIgnoreCase(client.player.getGameProfile().name())) return;
 
@@ -131,10 +131,10 @@ public class ChatFilter implements ClientModInitializer {
         LAST_MUTE.put(nick, now);
         String command = Store.autoMuteCommand.replace("{nick}", nick);
         client.execute(() -> {
-            if (client.getNetworkHandler() == null || client.player == null) return;
-            client.getNetworkHandler().sendChatCommand(command);
+            if (client.getConnection() == null || client.player == null) return;
+            client.getConnection().sendCommand(command);
             Store.addHistory(nick, command);
-            client.player.sendMessage(Text.literal("§c[Auto-mute] " + nick), false);
+            client.player.sendSystemMessage(Component.literal("§c[Auto-mute] " + nick));
         });
     }
 
@@ -149,11 +149,11 @@ public class ChatFilter implements ClientModInitializer {
 
     // Dla czatu z pluginów: pierwszy nick gracza online, który pada w wiadomości
     private static String findNick(String raw) {
-        var network = MinecraftClient.getInstance().getNetworkHandler();
+        var network = Minecraft.getInstance().getConnection();
         if (network == null) return null;
         String best = null;
         int bestPos = Integer.MAX_VALUE;
-        for (var player : network.getPlayerList()) {
+        for (var player : network.getOnlinePlayers()) {
             String name = player.getProfile().name();
             var m = Pattern.compile("(?<![A-Za-z0-9_])" + Pattern.quote(name)
                 + "(?![A-Za-z0-9_])").matcher(raw);
@@ -194,7 +194,7 @@ public class ChatFilter implements ClientModInitializer {
         return FabricLoader.getInstance().getGameDir().resolve("logs").resolve("chatfilter.log");
     }
 
-    private static void collect(Text msg, String sender) {
+    private static void collect(Component msg, String sender) {
         String raw = msg.getString().replaceAll("§.", "");
 
         // prywatne pomijane w całości: także w kontekście i w logu
@@ -276,7 +276,7 @@ public class ChatFilter implements ClientModInitializer {
         String head = "§7[" + time + "]" + (nick == null ? "" : " §a[+]")
             + (category.equals("SPRAWDZANIE") ? "" : " " + color + "[" + category + "]") + (nick == null || text.contains(nick) ? "" : " §b<" + nick + ">") + " §r"
             + (category.equals("KONSOLA") ? "\n" : ""); // blok jak na czacie
-        Entry entry = new Entry(Text.literal(head).append(msg), nick, text, category);
+        Entry entry = new Entry(Component.literal(head).append(msg), nick, text, category);
         entry.before.addAll(before);
         MESSAGES.add(entry);
         WAITING.add(entry);
@@ -289,18 +289,18 @@ public class ChatFilter implements ClientModInitializer {
         var same = MESSAGES.stream().filter(e -> e.category.equals("KONSOLA") == console).toList();
         if (same.size() > (console ? 200 : 500)) MESSAGES.remove(same.get(0));
 
-        var player = MinecraftClient.getInstance().player;
+        var player = Minecraft.getInstance().player;
         if (player != null && Store.sound && !console) {
-            player.playSound(SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), 1f, 1f);
-            player.sendMessage(Text.literal(color + "[" + L.t("Filtr") + "] " + category
-                + (nick == null ? "" : ": " + nick)), true);
+            player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 1f);
+            player.sendOverlayMessage(Component.literal(color + "[" + L.t("Filtr") + "] " + category
+                + (nick == null ? "" : ": " + nick)));
         }
 
         save("[" + LocalDate.now() + " " + time + "] " + (nick == null ? "" : "<" + nick + "> ") + text);
     }
 
     // usuwa [sector_...] z tekstu, zachowując kolory i kliknięcia reszty
-    private static Text withoutSector(Text msg) {
+    private static Component withoutSector(Component msg) {
         List<String> parts = new ArrayList<>();
         List<Style> styles = new ArrayList<>();
         msg.visit((style, part) -> {
@@ -314,14 +314,14 @@ public class ChatFilter implements ClientModInitializer {
         while (m.find()) {
             for (int i = m.start(); i < m.end(); i++) cut[i] = true;
         }
-        MutableText out = Text.empty();
+        MutableComponent out = Component.empty();
         int pos = 0;
         for (int p = 0; p < parts.size(); p++) {
             StringBuilder kept = new StringBuilder();
             for (int i = 0; i < parts.get(p).length(); i++, pos++) {
                 if (!cut[pos]) kept.append(full.charAt(pos));
             }
-            if (!kept.isEmpty()) out.append(Text.literal(kept.toString()).setStyle(styles.get(p)));
+            if (!kept.isEmpty()) out.append(Component.literal(kept.toString()).setStyle(styles.get(p)));
         }
         return out;
     }
