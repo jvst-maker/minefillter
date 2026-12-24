@@ -56,14 +56,14 @@ public class SettingsScreen extends Screen {
         add(Component.literal((section.equals("mute") ? "§e" : "") + "Powody mutów"), x, 68, 148, () -> show("mute"));
         add(Component.literal((section.equals("ban") ? "§e" : "") + "Powody bana"), x + 152, 68, 148, () -> show("ban"));
         add(Component.literal(L.t("Blokowane strony")), x, 90, 148,
-            () -> minecraft.setScreen(new BlockedScreen(this)));
+            () -> minecraft.gui.setScreen(new BlockedScreen(this)));
         add(Component.literal("Auto-mute"), x + 152, 90, 148,
-            () -> minecraft.setScreen(new AutoMuteScreen(this)));
+            () -> minecraft.gui.setScreen(new AutoMuteScreen(this)));
 
         int pages = section.isEmpty() ? 1 : reasonSection(x);
 
         add(Component.literal(L.t("Komendy")), width / 2 - (pages > 1 ? 155 : 105), height - 28, 100,
-            () -> minecraft.setScreen(new CommandsScreen(this)));
+            () -> minecraft.gui.setScreen(new CommandsScreen(this)));
         if (pages > 1) {
             add(Component.literal(L.t("Następna strona")), width / 2 - 50, height - 28, 100, () -> {
                 page++;
@@ -156,6 +156,6 @@ public class SettingsScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.setScreen(parent);
+        minecraft.gui.setScreen(parent);
     }
 }

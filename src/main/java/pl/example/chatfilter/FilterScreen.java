@@ -51,7 +51,7 @@ public class FilterScreen extends Screen {
 
         button(L.t("Język") + ": " + L.CODES[L.language], left() + panelWidth() - 80, 8, 72, () -> {
             Store.nextLanguage();
-            minecraft.setScreen(new FilterScreen());
+            minecraft.gui.setScreen(new FilterScreen());
         });
 
         // zakładki
@@ -72,10 +72,10 @@ public class FilterScreen extends Screen {
 
         int w = (panelWidth() - 20) / 3;
         int x = left() + 8;
-        button(L.t("Zapisani gracze"), x, height - 52, w, () -> minecraft.setScreen(new SavedPlayersScreen(this)));
-        button(L.t("Słowa filtra"), x + w + 2, height - 52, w, () -> minecraft.setScreen(new KeywordsScreen(this)));
-        button(L.t("Historia kar"), x + 2 * w + 4, height - 52, w, () -> minecraft.setScreen(new HistoryScreen(this)));
-        button(L.t("Ustawienia"), x, height - 30, w, () -> minecraft.setScreen(new SettingsScreen(this)));
+        button(L.t("Zapisani gracze"), x, height - 52, w, () -> minecraft.gui.setScreen(new SavedPlayersScreen(this)));
+        button(L.t("Słowa filtra"), x + w + 2, height - 52, w, () -> minecraft.gui.setScreen(new KeywordsScreen(this)));
+        button(L.t("Historia kar"), x + 2 * w + 4, height - 52, w, () -> minecraft.gui.setScreen(new HistoryScreen(this)));
+        button(L.t("Ustawienia"), x, height - 30, w, () -> minecraft.gui.setScreen(new SettingsScreen(this)));
         button(L.t("Wyczyść"), x + w + 2, height - 30, w, () -> {
             ChatFilter.clearHistory();
             expanded = null;
@@ -184,7 +184,7 @@ public class FilterScreen extends Screen {
             int clickHeight = Math.min(y + lines.size() * 10, bottom) - clickTop;
             if (clickHeight > 0) {
                 hits.add(new Hit(x, clickTop, w - 20, clickHeight,
-                    () -> minecraft.setScreen(new ContextScreen(this, entry))));
+                    () -> minecraft.gui.setScreen(new ContextScreen(this, entry))));
             }
             for (FormattedCharSequence line : lines) {
                 context.text(font, line, x, y, 0xFFFFFFFF);

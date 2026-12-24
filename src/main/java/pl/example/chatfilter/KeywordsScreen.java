@@ -86,6 +86,6 @@ public class KeywordsScreen extends Screen {
     @Override
     public void onClose() {
         Store.addKeywords(field.getValue(), Store.CATEGORIES[category]);
-        minecraft.setScreen(parent);
+        minecraft.gui.setScreen(parent);
     }
 }

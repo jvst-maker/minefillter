@@ -1,6 +1,6 @@
 <img src="src/main/resources/assets/chatfilter/icon.png" width="128">
 
-# Chat filter (Fabric, Minecraft 26.1)
+# Chat filter (Fabric, Minecraft 26.2)
 
 Zbiera wiadomości z czatu zawierające wybrane słowa.
 

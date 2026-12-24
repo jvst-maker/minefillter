@@ -30,7 +30,7 @@ public class SavedPlayersScreen extends Screen {
 
             addRenderableWidget(Button.builder(
                     Component.literal(Store.note(nick).isEmpty() ? "§7N" : "§bN"),
-                    b -> minecraft.setScreen(new NoteScreen(this, nick)))
+                    b -> minecraft.gui.setScreen(new NoteScreen(this, nick)))
                 .bounds(width / 2 + 1, 28 + (i - page * perPage) * 22, 26, 20).build());
 
             addRenderableWidget(Button.builder(Component.literal("§eMute"), b -> Moderation.mute(this, nick))
@@ -64,6 +64,6 @@ public class SavedPlayersScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.setScreen(parent);
+        minecraft.gui.setScreen(parent);
     }
 }

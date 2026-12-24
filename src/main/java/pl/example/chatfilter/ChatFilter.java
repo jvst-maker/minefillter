@@ -84,7 +84,7 @@ public class ChatFilter implements ClientModInitializer {
             KeyMapping.Category.register(Identifier.fromNamespaceAndPath("chatfilter", "main"))));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (key.consumeClick()) client.setScreen(new FilterScreen());
+            while (key.consumeClick()) client.gui.setScreen(new FilterScreen());
         });
     }
 
