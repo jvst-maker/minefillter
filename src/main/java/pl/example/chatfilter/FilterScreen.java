@@ -133,6 +133,7 @@ public class FilterScreen extends Screen {
         scroll = Math.max(0, Math.min(scroll, total - (bottom - top)));
         int y = total <= bottom - top ? top : bottom - total + scroll;
 
+        ChatFilter.Entry hovered = null;
         context.enableScissor(left() + 7, top - 1, left() + panelWidth() - 7, bottom + 1);
         for (int i = 0; i < wrapped.size(); i++) {
             ChatFilter.Entry entry = entries.get(i);
@@ -186,6 +187,10 @@ public class FilterScreen extends Screen {
                 hits.add(new Hit(x, clickTop, w - 20, clickHeight,
                     () -> client.setScreen(new ContextScreen(this, entry))));
             }
+            if (!entry.links.isEmpty() && mouseX >= x && mouseX < x + w - 40
+                    && mouseY >= Math.max(y, top) && mouseY < Math.min(y + lines.size() * 10, bottom)) {
+                hovered = entry;
+            }
             for (OrderedText line : lines) {
                 context.drawTextWithShadow(textRenderer, line, x, y, 0xFFFFFFFF);
                 y += 10;
@@ -207,6 +212,23 @@ public class FilterScreen extends Screen {
         }
         context.disableScissor();
         if (expanded != null) bar.drawList(context, textRenderer, height, listHits);
+        if (hovered != null && !bar.isOpen()) drawLinks(context, hovered.links, mouseX, mouseY);
+    }
+
+    // dymek z adresem po najechaniu na wiadomość
+    private void drawLinks(DrawContext context, List<String> links, int mouseX, int mouseY) {
+        List<OrderedText> lines = new ArrayList<>();
+        for (String link : links) lines.addAll(textRenderer.wrapLines(Text.literal(link), Math.min(300, width - 20)));
+        int w = 0;
+        for (OrderedText line : lines) w = Math.max(w, textRenderer.getWidth(line));
+        int h = lines.size() * 10 + 6;
+        int x = Math.max(4, Math.min(mouseX + 8, width - w - 10));
+        int y = mouseY + 12 + h > height ? Math.max(4, mouseY - h - 4) : mouseY + 12;
+        context.fill(x - 1, y - 1, x + w + 7, y + h + 1, 0xFF5000FF);
+        context.fill(x, y, x + w + 6, y + h, 0xFF100010);
+        for (int i = 0; i < lines.size(); i++) {
+            context.drawText(textRenderer, lines.get(i), x + 3, y + 3 + i * 10, 0xFF55FFFF, true);
+        }
     }
 
     @Override

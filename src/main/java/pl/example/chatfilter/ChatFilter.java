@@ -23,6 +23,8 @@ import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.HoverEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -41,7 +43,10 @@ public class ChatFilter implements ClientModInitializer {
         final List<String> before = new ArrayList<>();
         final List<String> after = new ArrayList<>();
 
+        final List<String> links; // adresy schowane pod (LINK)
+
         Entry(Text text, String nick, String raw, String category) {
+            this.links = hiddenLinks(text);
             this.text = text;
             this.nick = nick;
             this.raw = raw;
@@ -95,14 +100,14 @@ public class ChatFilter implements ClientModInitializer {
         if (!Store.privateMessages && PRIVATE.matcher(raw).find()) return false;
         if (raw.toLowerCase(Locale.ROOT).contains("helpop") || CHECK.matcher(Clean.sector(raw)).find()
                 || Clean.fromConsole(raw) || Clean.punishment(raw)) return false;
-        return Links.blocked(raw, Store.BLOCKED);
+        return Links.blocked(withLinks(raw, msg), Store.BLOCKED);
     }
 
     private static final Map<String, Long> LAST_LINK = new HashMap<>(); // nick|strona
     private static final Map<String, Long> LAST_MUTE = new HashMap<>(); // nick
 
     // ten sam gracz wysłał link do tej samej strony przed upływem ustawionego czasu
-    private static void autoMute(String raw, String sender) {
+    private static void autoMute(String raw, String full, String sender) {
         if (!Store.autoMute) return;
         var client = MinecraftClient.getInstance();
         var network = client.getNetworkHandler();
@@ -121,9 +126,10 @@ public class ChatFilter implements ClientModInitializer {
         boolean tooSoon = false;
         for (String line : Store.LIMITS) {
             String site = Store.word(line);
-            if (!Links.blocked(raw, List.of(site))) continue;
+            if (!limitHit(raw, full, site)) continue;
             Long last = LAST_LINK.put(nick + "|" + site, now);
-            if (last != null && now - last < Store.seconds(Store.category(line)) * 1000L) tooSoon = true;
+            int seconds = Store.seconds(Store.category(line)); // 0 = mute od razu
+            if (seconds == 0 || (last != null && now - last < seconds * 1000L)) tooSoon = true;
         }
         // jeden mute na minutę, żeby seria wiadomości nie wysłała kilku komend
         if (!tooSoon || now - LAST_MUTE.getOrDefault(nick, 0L) < 60_000) return;
@@ -138,6 +144,17 @@ public class ChatFilter implements ClientModInitializer {
         });
     }
 
+    // strona: szukana też w schowanych adresach; słowo: tylko w treści, bez rangi i nicku
+    private static boolean limitHit(String raw, String full, String entry) {
+        if (Store.isSite(entry)) return Links.blocked(full, List.of(entry));
+        String text = Clean.sector(raw).replaceAll("(?i)\\[(?!link\\])[^\\]]*\\]", " ");
+        int start = text.indexOf('»');
+        if (start < 0) start = text.indexOf('>');
+        if (start < 0) start = text.indexOf(':');
+        return Pattern.compile("(?<![\\p{L}\\p{N}])" + Pattern.quote(entry) + "(?![\\p{L}\\p{N}])",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(text.substring(start + 1)).find();
+    }
+
     // autor zwykłej wiadomości: słowo przed "»" / ">", a bez strzałki przed ":"
     private static String chatAuthor(String raw) {
         String text = Clean.sector(raw);
@@ -145,6 +162,34 @@ public class ChatFilter implements ClientModInitializer {
         var m = Pattern.compile("^[^:]*?([A-Za-z0-9_]{3,16})\\s*:")
             .matcher(text.replaceAll("\\[[^\\]]*\\]", " "));
         return m.find() ? m.group(1) : null;
+    }
+
+    private static final Pattern LINK_PART =
+        Pattern.compile("(?i)link|https?://|[a-z0-9-]+\\.[a-z]{2,}");
+
+    /** Adresy spod kliknięcia lub najechania, tylko z fragmentów, które są linkiem. */
+    static List<String> hiddenLinks(Text msg) {
+        List<String> out = new ArrayList<>();
+        msg.visit((style, part) -> {
+            if (!LINK_PART.matcher(part).find()) return Optional.empty();
+            String click = null;
+            if (style.getClickEvent() instanceof ClickEvent.OpenUrl e) click = e.uri().toString();
+            else if (style.getClickEvent() instanceof ClickEvent.RunCommand e) click = e.command();
+            else if (style.getClickEvent() instanceof ClickEvent.SuggestCommand e) click = e.command();
+            else if (style.getClickEvent() instanceof ClickEvent.CopyToClipboard e) click = e.value();
+            if (click != null && !out.contains(click)) out.add(click);
+            if (style.getHoverEvent() instanceof HoverEvent.ShowText e) {
+                String hover = e.value().getString().replaceAll("§.", "").trim();
+                if (!hover.isEmpty() && !out.contains(hover)) out.add(hover);
+            }
+            return Optional.empty();
+        }, Style.EMPTY);
+        return out;
+    }
+
+    // wiadomość razem ze schowanymi adresami, do dopasowania stron
+    private static String withLinks(String raw, Text msg) {
+        return raw + " " + String.join(" ", hiddenLinks(msg));
     }
 
     // Dla czatu z pluginów: pierwszy nick gracza online, który pada w wiadomości
@@ -200,7 +245,8 @@ public class ChatFilter implements ClientModInitializer {
         // prywatne pomijane w całości: także w kontekście i w logu
         if (!Store.privateMessages && PRIVATE.matcher(raw).find()) return;
 
-        autoMute(raw, sender);
+        String full = withLinks(raw, msg);
+        autoMute(raw, full, sender);
 
         WAITING.forEach(e -> e.after.add(raw));
         WAITING.removeIf(e -> e.after.size() >= 3);
@@ -232,7 +278,10 @@ public class ChatFilter implements ClientModInitializer {
             found = "KONSOLA";
         } else if (raw.toLowerCase(Locale.ROOT).contains("helpop")) {
             found = "HELPOP";
-        } else if (Links.blocked(raw, Store.BLOCKED)) {
+        } else if (Links.blocked(full, Store.BLOCKED)
+                || (Store.links && !hiddenLinks(msg).isEmpty())
+                || (Store.autoMute && Store.LIMITS.stream()
+                    .anyMatch(line -> limitHit(raw, full, Store.word(line))))) {
             found = "REKLAMA";
         } else if (Store.links && Links.found(raw, Store.KEYWORDS.stream()
                 .filter(l -> Store.category(l).equals("DOZWOLONE")).map(Store::word).toList())) {

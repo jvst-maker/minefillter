@@ -75,10 +75,16 @@ final class Store {
         return Integer.parseInt(m.group(1)) * factor;
     }
 
+    /** Wpis z kropką i bez spacji to strona, reszta to słowo lub zwrot. */
+    static boolean isSite(String entry) {
+        return entry.contains(".") && !entry.contains(" ");
+    }
+
     static boolean addLimit(String input, String time) {
-        String site = Links.domain(input);
+        String typed = input.trim().toLowerCase(Locale.ROOT);
+        String site = isSite(typed) ? Links.domain(typed) : typed;
         int s = seconds(time);
-        if (!site.contains(".") || site.contains(" ") || site.contains("|") || s <= 0) return false;
+        if (site.isEmpty() || site.contains("|") || (s <= 0 && !time.isBlank() && !time.trim().equals("0"))) return false;
         LIMITS.removeIf(line -> word(line).equals(site));
         LIMITS.add(site + "|" + s);
         write("limits", LIMITS);

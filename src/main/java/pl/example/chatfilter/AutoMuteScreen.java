@@ -32,7 +32,7 @@ public class AutoMuteScreen extends Screen {
             clearAndInit();
         });
 
-        site = field(x, 90, 170, 100, site == null ? "" : site.getText(), "youtube.com");
+        site = field(x, 90, 170, 100, site == null ? "" : site.getText(), "youtube.com / (link)");
         time = field(x + 174, 90, 62, 10, time == null ? "" : time.getText(), "30s / 2m");
         button("§a[+]§r " + L.t("Dodaj"), x + 240, 90, 60, () -> {
             if (Store.addLimit(site.getText(), time.getText())) {
@@ -40,7 +40,7 @@ public class AutoMuteScreen extends Screen {
                 time.setText("");
                 error = "";
             } else {
-                error = "youtube.com + 30s / 2m";
+                error = "Czas: 30s, 2m albo puste = od razu";
             }
             clearAndInit();
         });
@@ -51,7 +51,7 @@ public class AutoMuteScreen extends Screen {
         int end = Math.min(Store.LIMITS.size(), (page + 1) * perPage);
         for (int i = page * perPage; i < end; i++) {
             String line = Store.LIMITS.get(i);
-            button("§c[-]§r " + Store.word(line) + " §7| §r" + Store.category(line) + " s",
+            button("§c[-]§r " + Store.word(line) + " §7| §r" + (Store.category(line).equals("0") ? "od razu" : Store.category(line) + " s"),
                 x, 124 + (i - page * perPage) * 22, 300, () -> {
                     Store.removeLimit(line);
                     clearAndInit();
@@ -90,7 +90,7 @@ public class AutoMuteScreen extends Screen {
         int x = width / 2 - 150;
         context.drawText(textRenderer, title, x, 10, 0xFF404040, false);
         context.drawText(textRenderer, "Mute:", x, 45, 0xFF404040, false);
-        context.drawText(textRenderer, "Link / czas:", x, 79, 0xFF404040, false);
+        context.drawText(textRenderer, "Link lub słowo / czas:", x, 79, 0xFF404040, false);
         context.drawText(textRenderer, error, x, 113, 0xFFAA0000, false);
     }
 
