@@ -107,24 +107,24 @@ public class ChatFilter implements ClientModInitializer {
     private static final Map<String, Long> LAST_MUTE = new HashMap<>(); // nick
 
     // ten sam gracz wysłał link do tej samej strony przed upływem ustawionego czasu
-    private static void autoMute(String raw, String full, String sender) {
-        if (!Store.autoMute) return;
+    private static boolean autoMute(String raw, String full, String sender) {
+        if (!Store.autoMute) return false;
         var client = MinecraftClient.getInstance();
         var network = client.getNetworkHandler();
-        if (network == null || client.player == null) return;
+        if (network == null || client.player == null) return false;
         // zgłoszenia, kary, konsola i prywatne nigdy nie dają muta
         if (PRIVATE.matcher(raw).find() || raw.toLowerCase(Locale.ROOT).contains("helpop")
                 || CHECK.matcher(Clean.sector(raw)).find()
-                || Clean.fromConsole(raw) || Clean.punishment(raw)) return;
+                || Clean.fromConsole(raw) || Clean.punishment(raw)) return false;
         String nick = sender != null ? sender : chatAuthor(raw);
         // nigdy ja sam
-        if (nick == null || nick.equalsIgnoreCase(client.player.getGameProfile().name())) return;
+        if (nick == null || nick.equalsIgnoreCase(client.player.getGameProfile().name())) return false;
         // TAB na serwerach z sektorami nie zawsze ma wszystkich, więc wystarczy format "Nick » treść";
         // bez wpisu w TAB odpadają nagłówki serwera (WIELKIE litery, nazwa serwera)
         boolean online = network.getPlayerList().stream()
             .anyMatch(p -> p.getProfile().name().equalsIgnoreCase(nick));
         if (!online && (!raw.contains("»") || nick.equals(nick.toUpperCase(Locale.ROOT))
-                || nick.equalsIgnoreCase("BananSMP"))) return;
+                || nick.equalsIgnoreCase("BananSMP"))) return false;
 
         long now = System.currentTimeMillis();
         boolean tooSoon = false;
@@ -136,8 +136,8 @@ public class ChatFilter implements ClientModInitializer {
             if (seconds == 0 || (last != null && now - last < seconds * 1000L)) tooSoon = true;
         }
         // jeden mute na minutę, żeby seria wiadomości nie wysłała kilku komend
-        if (!tooSoon || now - LAST_MUTE.getOrDefault(nick, 0L) < 60_000) return;
-        if (!nick.matches("\\.?[A-Za-z0-9_]{1,16}")) return;
+        if (!tooSoon || now - LAST_MUTE.getOrDefault(nick, 0L) < 60_000) return false;
+        if (!nick.matches("\\.?[A-Za-z0-9_]{1,16}")) return false;
         LAST_MUTE.put(nick, now);
         String command = Store.autoMuteCommand.replace("{nick}", nick);
         client.execute(() -> {
@@ -146,6 +146,7 @@ public class ChatFilter implements ClientModInitializer {
             Store.addHistory(nick, command);
             client.player.sendMessage(Text.literal("§c[Auto-mute] " + nick), false);
         });
+        return true;
     }
 
     // strona: szukana też w schowanych adresach; słowo: tylko w treści, bez rangi i nicku
@@ -271,7 +272,7 @@ public class ChatFilter implements ClientModInitializer {
         if (!Store.privateMessages && PRIVATE.matcher(raw).find()) return;
 
         String full = withLinks(raw, msg);
-        autoMute(raw, full, sender);
+        boolean muted = autoMute(raw, full, sender);
 
         WAITING.forEach(e -> e.after.add(raw));
         WAITING.removeIf(e -> e.after.size() >= 3);
@@ -310,8 +311,7 @@ public class ChatFilter implements ClientModInitializer {
         } else if (raw.toLowerCase(Locale.ROOT).contains("helpop")) {
             found = "HELPOP";
         } else if (Links.blocked(full, Store.BLOCKED)
-                || (Store.autoMute && Store.LIMITS.stream()
-                    .anyMatch(line -> limitHit(raw, full, Store.word(line))))) {
+                || muted) {
             found = "REKLAMA";
         } else if (Store.links && (raw.toLowerCase(Locale.ROOT).contains("(link)") || Links.found(full, Store.KEYWORDS.stream()
                 .filter(l -> Store.category(l).equals("DOZWOLONE")).map(Store::word).toList()))) {
