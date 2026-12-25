@@ -289,6 +289,12 @@ public class ChatFilter implements ClientModInitializer {
         // ogłoszenia serwera o zakupach; wiadomości graczy (z "»") nigdy nie są pomijane
         if (Store.hideShop && sender == null && !raw.contains("»") && isShopMessage(raw)) return;
 
+        // własne ogłoszenia serwera z adresem BananSMP.pl; czat graczy (z "»") zostaje
+        String lower = raw.toLowerCase(Locale.ROOT);
+        if (sender == null && !raw.contains("»") && !lower.contains("helpop")
+                && Links.blocked(raw, List.of("banansmp.pl")) && !Clean.punishment(raw)
+                && !Clean.fromConsole(raw)) return;
+
         // tylko helpop i słowa z listy filtra
         String found = null;
         // konsola: tylko wiadomości serwera, nigdy czat podpisany przez gracza
