@@ -117,10 +117,14 @@ public class ChatFilter implements ClientModInitializer {
                 || CHECK.matcher(Clean.sector(raw)).find()
                 || Clean.fromConsole(raw) || Clean.punishment(raw)) return;
         String nick = sender != null ? sender : chatAuthor(raw);
-        // tylko gracz online i nigdy ja sam
-        if (nick == null || network.getPlayerList().stream()
-                .noneMatch(p -> p.getProfile().name().equals(nick))
-                || nick.equalsIgnoreCase(client.player.getGameProfile().name())) return;
+        // nigdy ja sam
+        if (nick == null || nick.equalsIgnoreCase(client.player.getGameProfile().name())) return;
+        // TAB na serwerach z sektorami nie zawsze ma wszystkich, więc wystarczy format "Nick » treść";
+        // bez wpisu w TAB odpadają nagłówki serwera (WIELKIE litery, nazwa serwera)
+        boolean online = network.getPlayerList().stream()
+            .anyMatch(p -> p.getProfile().name().equalsIgnoreCase(nick));
+        if (!online && (!raw.contains("»") || nick.equals(nick.toUpperCase(Locale.ROOT))
+                || nick.equalsIgnoreCase("BananSMP"))) return;
 
         long now = System.currentTimeMillis();
         boolean tooSoon = false;
