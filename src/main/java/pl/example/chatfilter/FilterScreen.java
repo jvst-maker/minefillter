@@ -68,7 +68,7 @@ public class FilterScreen extends Screen {
         tx += helpop + 2;
         button(tabColor("KONSOLA") + L.t("KONSOLA"), tx, 8, console, () -> showTab("KONSOLA"));
         tx += console + 2;
-        button(tabColor("SPRAWDZANIE") + "SPRAWDZANIE", tx, 8, check, () -> showTab("SPRAWDZANIE"));
+        button(tabColor("SPRAWDZANIE") + L.t("SPRAWDZANIE"), tx, 8, check, () -> showTab("SPRAWDZANIE"));
 
         int w = (panelWidth() - 20) / 3;
         int x = left() + 8;
@@ -216,9 +216,9 @@ public class FilterScreen extends Screen {
     }
 
     // dymek z adresem po najechaniu na wiadomość
-    private void drawLinks(DrawContext context, List<String> links, int mouseX, int mouseY) {
+    private void drawLinks(DrawContext context, List<Text> links, int mouseX, int mouseY) {
         List<OrderedText> lines = new ArrayList<>();
-        for (String link : links) lines.addAll(textRenderer.wrapLines(Text.literal(link), Math.min(300, width - 20)));
+        for (Text link : links) lines.addAll(textRenderer.wrapLines(link, Math.min(300, width - 20)));
         int w = 0;
         for (OrderedText line : lines) w = Math.max(w, textRenderer.getWidth(line));
         int h = lines.size() * 10 + 6;
@@ -227,7 +227,7 @@ public class FilterScreen extends Screen {
         context.fill(x - 1, y - 1, x + w + 7, y + h + 1, 0xFF5000FF);
         context.fill(x, y, x + w + 6, y + h, 0xFF100010);
         for (int i = 0; i < lines.size(); i++) {
-            context.drawText(textRenderer, lines.get(i), x + 3, y + 3 + i * 10, 0xFF55FFFF, true);
+            context.drawText(textRenderer, lines.get(i), x + 3, y + 3 + i * 10, 0xFFFFFFFF, true);
         }
     }
 

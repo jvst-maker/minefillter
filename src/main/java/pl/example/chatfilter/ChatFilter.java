@@ -43,10 +43,10 @@ public class ChatFilter implements ClientModInitializer {
         final List<String> before = new ArrayList<>();
         final List<String> after = new ArrayList<>();
 
-        final List<String> links; // adresy schowane pod (LINK)
+        final List<Text> links; // dymek spod (LINK), z kolorami serwera
 
         Entry(Text text, String nick, String raw, String category) {
-            this.links = hiddenLinks(text);
+            this.links = linkTooltip(text);
             this.text = text;
             this.nick = nick;
             this.raw = raw;
@@ -187,6 +187,27 @@ public class ChatFilter implements ClientModInitializer {
         return out;
     }
 
+    /** To samo co hiddenLinks, ale do wyświetlenia: z zachowanymi kolorami. */
+    static List<Text> linkTooltip(Text msg) {
+        List<String> seen = new ArrayList<>();
+        List<Text> out = new ArrayList<>();
+        msg.visit((style, part) -> {
+            if (!LINK_PART.matcher(part).find()) return Optional.empty();
+            if (style.getClickEvent() instanceof ClickEvent.OpenUrl e && !seen.contains(e.uri().toString())) {
+                seen.add(e.uri().toString());
+                out.add(Text.literal("§b" + e.uri()));
+            }
+            if (style.getHoverEvent() instanceof HoverEvent.ShowText e && !seen.contains(e.value().getString())) {
+                seen.add(e.value().getString());
+                out.add(e.value());
+            }
+            return Optional.empty();
+        }, Style.EMPTY);
+        // sama komenda bez dymka i adresu: pokaż chociaż ją
+        if (out.isEmpty()) hiddenLinks(msg).forEach(s -> out.add(Text.literal(s)));
+        return out;
+    }
+
     // wiadomość razem ze schowanymi adresami, do dopasowania stron
     private static String withLinks(String raw, Text msg) {
         return raw + " " + String.join(" ", hiddenLinks(msg));
@@ -279,12 +300,11 @@ public class ChatFilter implements ClientModInitializer {
         } else if (raw.toLowerCase(Locale.ROOT).contains("helpop")) {
             found = "HELPOP";
         } else if (Links.blocked(full, Store.BLOCKED)
-                || (Store.links && !hiddenLinks(msg).isEmpty())
                 || (Store.autoMute && Store.LIMITS.stream()
                     .anyMatch(line -> limitHit(raw, full, Store.word(line))))) {
             found = "REKLAMA";
-        } else if (Store.links && Links.found(raw, Store.KEYWORDS.stream()
-                .filter(l -> Store.category(l).equals("DOZWOLONE")).map(Store::word).toList())) {
+        } else if (Store.links && (raw.toLowerCase(Locale.ROOT).contains("(link)") || Links.found(full, Store.KEYWORDS.stream()
+                .filter(l -> Store.category(l).equals("DOZWOLONE")).map(Store::word).toList()))) {
             found = "REKLAMA";
         } else {
             for (String line : Store.KEYWORDS) {

@@ -56,6 +56,9 @@ final class L {
         {"Filtr", "Filter", "Filter", "Filtre", "Filtro", "Filtro"},
         {"Blokowane strony", "Blocked sites", "Gesperrte Seiten", "Sites bloqués", "Webs bloqueadas", "Siti bloccati"},
         {"Ukrywaj w czacie: ", "Hide in chat: ", "Im Chat aus: ", "Masquer du chat : ", "Ocultar en chat: ", "Nascondi in chat: "},
+        {"SPRAWDZANIE", "CHECK", "PRÜFUNG", "VÉRIF", "REVISIÓN", "CONTROLLO"},
+        {"Powody mutów", "Mute reasons", "Mute-Gründe", "Motifs de mute", "Motivos de mute", "Motivi mute"},
+        {"Powody bana", "Ban reasons", "Bann-Gründe", "Motifs de ban", "Motivos de ban", "Motivi ban"},
         {"Język", "Language", "Sprache", "Langue", "Idioma", "Lingua"}
     };
 

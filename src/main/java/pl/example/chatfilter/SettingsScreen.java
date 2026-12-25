@@ -53,8 +53,8 @@ public class SettingsScreen extends Screen {
             clearAndInit();
         });
 
-        add(Text.literal((section.equals("mute") ? "§e" : "") + "Powody mutów"), x, 68, 148, () -> show("mute"));
-        add(Text.literal((section.equals("ban") ? "§e" : "") + "Powody bana"), x + 152, 68, 148, () -> show("ban"));
+        add(Text.literal((section.equals("mute") ? "§e" : "") + L.t("Powody mutów")), x, 68, 148, () -> show("mute"));
+        add(Text.literal((section.equals("ban") ? "§e" : "") + L.t("Powody bana")), x + 152, 68, 148, () -> show("ban"));
         add(Text.literal(L.t("Blokowane strony")), x, 90, 148,
             () -> client.setScreen(new BlockedScreen(this)));
         add(Text.literal("Auto-mute"), x + 152, 90, 148,
