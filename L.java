@@ -59,14 +59,6 @@ final class L {
         {"SPRAWDZANIE", "CHECK", "PRÜFUNG", "VÉRIF", "REVISIÓN", "CONTROLLO"},
         {"Powody mutów", "Mute reasons", "Mute-Gründe", "Motifs de mute", "Motivos de mute", "Motivi mute"},
         {"Powody bana", "Ban reasons", "Bann-Gründe", "Motifs de ban", "Motivos de ban", "Motivi ban"},
-        {"Podświetlenie: ", "Glow: ", "Leuchten: ", "Surbrillance : ", "Resaltado: ", "Evidenzia: "},
-        {"BRAK", "NONE", "KEINE", "AUCUNE", "NINGUNO", "NESSUNO"},
-        {"biały", "white", "weiß", "blanc", "blanco", "bianco"},
-        {"czerwony", "red", "rot", "rouge", "rojo", "rosso"},
-        {"żółty", "yellow", "gelb", "jaune", "amarillo", "giallo"},
-        {"zielony", "green", "grün", "vert", "verde", "verde"},
-        {"niebieski", "blue", "blau", "bleu", "azul", "blu"},
-        {"różowy", "pink", "pink", "rose", "rosa", "rosa"},
         {"Język", "Language", "Sprache", "Langue", "Idioma", "Lingua"}
     };
 

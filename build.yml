@@ -14,9 +14,9 @@ jobs:
       - run: chmod +x gradlew && ./gradlew build
       - uses: actions/upload-artifact@v4
         with:
-          name: chatfilter-v6.0.0
+          name: chatfilter-v5.8.0
           path: build/libs/*.jar
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v6.0.0-build${{ github.run_number }}" build/libs/*.jar --title "Chat Filter v6.0.0 (build ${{ github.run_number }})" --notes "<img src=\"https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/src/main/resources/assets/chatfilter/icon.png\" width=\"160\"> Chat filter mod for Minecraft 1.21.11"
+        run: gh release create "v5.8.0-build${{ github.run_number }}" build/libs/*.jar --title "Chat Filter v5.8.0 (build ${{ github.run_number }})" --notes "<img src=\"https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/src/main/resources/assets/chatfilter/icon.png\" width=\"160\"> Chat filter mod for Minecraft 1.21.11"

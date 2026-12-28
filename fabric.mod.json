@@ -6,7 +6,6 @@
   "description": "Zbiera wiadomości z czatu zawierające wybrane słowa.",
   "icon": "assets/chatfilter/icon.png",
   "environment": "client",
-  "mixins": ["chatfilter.mixins.json"],
   "entrypoints": { "client": ["pl.example.chatfilter.ChatFilter"] },
   "depends": {
     "fabricloader": ">=0.18.0",

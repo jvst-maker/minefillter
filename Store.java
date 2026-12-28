@@ -116,7 +116,6 @@ final class Store {
         if (!auto.isEmpty()) autoMuteCommand = auto.get(0);
         read("blocked", BLOCKED, List.of());
         read("players", SAVED, List.of());
-        Glow.load();
         read("keywords", KEYWORDS, List.of("shop|REKLAMA", "sklep|REKLAMA", "cwel|WULG"));
         read("reasons", REASONS, List.of(
             "VC|nieodpowiednie zachowanie na chacie głosowym",
@@ -159,7 +158,7 @@ final class Store {
         return FabricLoader.getInstance().getConfigDir().resolve("chatfilter-" + name + ".txt");
     }
 
-    static void read(String name, List<String> into, List<String> defaults) {
+    private static void read(String name, List<String> into, List<String> defaults) {
         into.clear();
         try {
             into.addAll(Files.exists(file(name)) ? Files.readAllLines(file(name)) : defaults);
@@ -169,7 +168,7 @@ final class Store {
         }
     }
 
-    static void write(String name, List<String> lines) {
+    private static void write(String name, List<String> lines) {
         try {
             Files.write(file(name), lines);
         } catch (IOException e) {
