@@ -59,6 +59,9 @@ final class L {
         {"SPRAWDZANIE", "CHECK", "PRÜFUNG", "VÉRIF", "REVISIÓN", "CONTROLLO"},
         {"Powody mutów", "Mute reasons", "Mute-Gründe", "Motifs de mute", "Motivos de mute", "Motivi mute"},
         {"Powody bana", "Ban reasons", "Bann-Gründe", "Motifs de ban", "Motivos de ban", "Motivi ban"},
+        {"Wyjątki", "Exceptions", "Ausnahmen", "Exceptions", "Excepciones", "Eccezioni"},
+        {"Wyjątki Auto-mute", "Auto-mute exceptions", "Auto-Mute-Ausnahmen", "Exceptions auto-mute", "Excepciones auto-mute", "Eccezioni auto-mute"},
+        {"Ranga media", "Media rank", "Media-Rang", "Grade média", "Rango media", "Grado media"},
         {"Język", "Language", "Sprache", "Langue", "Idioma", "Lingua"}
     };
 

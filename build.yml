@@ -12,11 +12,13 @@ jobs:
           distribution: temurin
           java-version: 25
       - run: chmod +x gradlew && ./gradlew build
+      - id: mod
+        run: echo "version=$(sed -n 's/^version=//p' gradle.properties | tr -d '\r')" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: chatfilter-v5.8.0
+          name: chatfilter-v${{ steps.mod.outputs.version }}
           path: build/libs/*.jar
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v5.8.0-build${{ github.run_number }}" build/libs/*.jar --title "Chat Filter v5.8.0 (build ${{ github.run_number }})" --notes "<img src=\"https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/src/main/resources/assets/chatfilter/icon.png\" width=\"160\"> Chat filter mod for Minecraft 1.21.11"
+        run: gh release create "v${{ steps.mod.outputs.version }}-build${{ github.run_number }}" build/libs/*.jar --title "Chat Filter v${{ steps.mod.outputs.version }} (build ${{ github.run_number }})" --notes "<img src=\"https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/src/main/resources/assets/chatfilter/icon.png\" width=\"160\"> Chat filter mod for Minecraft 1.21.11"

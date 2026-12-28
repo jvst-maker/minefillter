@@ -2,12 +2,16 @@ package pl.example.chatfilter;
 
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.input.KeyInput;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
 
 public class SavedPlayersScreen extends Screen {
     private final Screen parent;
     private int page = 0;
+    private TextFieldWidget field;
 
     public SavedPlayersScreen(Screen parent) {
         super(Text.literal(L.t("Zapisani gracze (kliknij, aby usunąć)")));
@@ -16,7 +20,17 @@ public class SavedPlayersScreen extends Screen {
 
     @Override
     protected void init() {
-        int perPage = Math.max(1, (height - 62) / 22);
+        String typed = field == null ? "" : field.getText();
+        field = new TextFieldWidget(textRenderer, width / 2 - 105, height - 54, 150, 20, Text.literal("Nick"));
+        field.setMaxLength(17);
+        field.setPlaceholder(Text.literal("Nick"));
+        field.setText(typed);
+        addDrawableChild(field);
+        setInitialFocus(field);
+        addDrawableChild(ButtonWidget.builder(Text.literal("§a[+]§r " + L.t("Dodaj")), b -> addTyped())
+            .dimensions(width / 2 + 49, height - 54, 56, 20).build());
+
+        int perPage = perPage();
         int pages = Math.max(1, (Store.SAVED.size() + perPage - 1) / perPage);
         page = Math.min(page, pages - 1);
 
@@ -48,11 +62,35 @@ public class SavedPlayersScreen extends Screen {
             .dimensions(width / 2 + 5, height - 30, 100, 20).build());
     }
 
+    private int perPage() {
+        return Math.max(1, (height - 84) / 22);
+    }
+
+    // zapisuje wpisany nick i pokazuje stronę, na której jest
+    private void addTyped() {
+        String nick = field.getText().trim();
+        if (!nick.matches("\\.?[A-Za-z0-9_]{1,16}")) return;
+        String existing = Store.SAVED.stream().filter(n -> n.equalsIgnoreCase(nick)).findFirst().orElse(null);
+        if (existing == null) Store.savePlayer(nick);
+        page = Store.SAVED.indexOf(existing == null ? nick : existing) / perPage();
+        field.setText("");
+        clearAndInit();
+    }
+
+    @Override
+    public boolean keyPressed(KeyInput input) {
+        if (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) {
+            addTyped();
+            return true;
+        }
+        return super.keyPressed(input);
+    }
+
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
         super.renderBackground(context, mouseX, mouseY, delta);
         McPanel.panel(context, width / 2 - 115, 4, 230, height - 8);
-        McPanel.slot(context, width / 2 - 107, 24, 214, height - 58);
+        McPanel.slot(context, width / 2 - 107, 24, 214, height - 82);
     }
 
     @Override
