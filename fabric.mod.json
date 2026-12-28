@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "chatfilter",
+  "version": "${version}",
+  "name": "Chat filter ${shortVersion}v",
+  "description": "Zbiera wiadomości z czatu zawierające wybrane słowa.",
+  "icon": "assets/chatfilter/icon.png",
+  "environment": "client",
+  "mixins": ["chatfilter.mixins.json"],
+  "entrypoints": { "client": ["pl.example.chatfilter.ChatFilter"] },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

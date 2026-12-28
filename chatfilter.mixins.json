@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "pl.example.chatfilter.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "OutlineMixin",
+    "OutlineColorMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
