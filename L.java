@@ -62,6 +62,15 @@ final class L {
         {"Wyjątki", "Exceptions", "Ausnahmen", "Exceptions", "Excepciones", "Eccezioni"},
         {"Wyjątki Auto-mute", "Auto-mute exceptions", "Auto-Mute-Ausnahmen", "Exceptions auto-mute", "Excepciones auto-mute", "Eccezioni auto-mute"},
         {"Ranga media", "Media rank", "Media-Rang", "Grade média", "Rango media", "Grado media"},
+        {"Kolor: ", "Color: ", "Farbe: ", "Couleur : ", "Color: ", "Colore: "},
+        {"żółty", "yellow", "gelb", "jaune", "amarillo", "giallo"},
+        {"biały", "white", "weiß", "blanc", "blanco", "bianco"},
+        {"czerwony", "red", "rot", "rouge", "rojo", "rosso"},
+        {"zielony", "green", "grün", "vert", "verde", "verde"},
+        {"błękitny", "aqua", "türkis", "turquoise", "celeste", "azzurro"},
+        {"niebieski", "blue", "blau", "bleu", "azul", "blu"},
+        {"różowy", "pink", "pink", "rose", "rosa", "rosa"},
+        {"pomarańczowy", "orange", "orange", "orange", "naranja", "arancione"},
         {"Język", "Language", "Sprache", "Langue", "Idioma", "Lingua"}
     };
 

@@ -1,5 +1,6 @@
 package pl.example.chatfilter;
 
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -10,6 +11,9 @@ import java.util.List;
 
 /** Dźwięk, lista czasów i powody kar. */
 public class SettingsScreen extends Screen {
+    // numer z gradle.properties, więc aktualizuje się sam z każdą wersją
+    private static final String VERSION = FabricLoader.getInstance().getModContainer("chatfilter")
+        .map(mod -> mod.getMetadata().getVersion().getFriendlyString() + "v").orElse("");
     private final Screen parent;
     private String section = ""; // "", "mute" albo "ban"
     private TextFieldWidget shortName, sentence, values;
@@ -70,7 +74,7 @@ public class SettingsScreen extends Screen {
                 clearAndInit();
             });
         }
-        add(Text.literal(L.t("Wróć")), width / 2 + (pages > 1 ? 55 : 5), height - 28, 100, this::close);
+        add(Text.literal(L.t("Wróć")), width / 2 + (pages > 1 ? 55 : 5), height - 28, pages > 1 ? 60 : 100, this::close);
     }
 
     // drugie kliknięcie tego samego przycisku chowa sekcję
@@ -148,6 +152,7 @@ public class SettingsScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
         context.drawText(textRenderer, title, width / 2 - 150, 10, 0xFF404040, false);
+        context.drawText(textRenderer, VERSION, width / 2 + 155 - textRenderer.getWidth(VERSION), height - 15, 0xFF707070, false);
         if (!section.isEmpty()) {
             context.drawText(textRenderer, section.equals("ban") ? "Powody bana" : "Powody mutów",
                 width / 2 - 150, 118, 0xFF404040, false);

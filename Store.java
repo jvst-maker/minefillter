@@ -166,7 +166,24 @@ final class Store {
         saveOptions();
     }
 
+    static final List<String> NOTE_COLORS = new ArrayList<>(); // nick|kod koloru
+
+    static String noteColor(String nick) {
+        for (String line : NOTE_COLORS) {
+            String[] p = line.split("\\|", 2);
+            if (p.length == 2 && p[0].equalsIgnoreCase(nick)) return p[1];
+        }
+        return "e"; // domyślnie żółty
+    }
+
+    static void setNoteColor(String nick, String code) {
+        NOTE_COLORS.removeIf(line -> word(line).equalsIgnoreCase(nick));
+        NOTE_COLORS.add(nick + "|" + code);
+        write("notecolors", NOTE_COLORS);
+    }
+
     static void load() {
+        read("notecolors", NOTE_COLORS, List.of());
         read("media", MEDIA, List.of());
         List<String> time = new ArrayList<>();
         read("mediatime", time, List.of("30"));
