@@ -83,6 +83,7 @@ public class ChatFilter implements ClientModInitializer {
         });
 
         Store.load();
+        NoteTag.register();
 
         KeyBinding key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "Otwórz filtr czatu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K,
@@ -117,6 +118,7 @@ public class ChatFilter implements ClientModInitializer {
                 || CHECK.matcher(Clean.sector(raw)).find()
                 || Clean.fromConsole(raw) || Clean.punishment(raw)) return false;
         String nick = sender != null ? sender : chatAuthor(raw);
+        if (nick != null && Store.isExempt(nick)) return false; // lista wyjątków
         // nigdy ja sam
         if (nick == null || nick.equalsIgnoreCase(client.player.getGameProfile().name())) return false;
         // TAB na serwerach z sektorami nie zawsze ma wszystkich, więc wystarczy format "Nick » treść";
@@ -132,7 +134,8 @@ public class ChatFilter implements ClientModInitializer {
             String site = Store.word(line);
             if (!limitHit(raw, full, site)) continue;
             Long last = LAST_LINK.put(nick + "|" + site, now);
-            int seconds = Store.seconds(Store.category(line)); // 0 = mute od razu
+            int seconds = Store.mediaOn && Store.isMedia(nick) // ranga media ma własny czas
+                ? Store.mediaSeconds : Store.seconds(Store.category(line)); // 0 = mute od razu
             if (seconds == 0 || (last != null && now - last < seconds * 1000L)) tooSoon = true;
         }
         // jeden mute na minutę, żeby seria wiadomości nie wysłała kilku komend

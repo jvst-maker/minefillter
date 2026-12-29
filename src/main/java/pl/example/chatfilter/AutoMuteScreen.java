@@ -45,6 +45,14 @@ public class AutoMuteScreen extends Screen {
             clearAndInit();
         });
 
+        addDrawableChild(ButtonWidget.builder(Text.literal(L.t("Wyjątki")),
+                b -> client.setScreen(new ExemptScreen(this)))
+            .dimensions(width / 2 + 70, 5, 80, 16).build());
+
+        addDrawableChild(ButtonWidget.builder(Text.literal("Media"),
+                b -> client.setScreen(new MediaScreen(this)))
+            .dimensions(width / 2 - 14, 5, 80, 16).build());
+
         int perPage = Math.max(1, (height - 154) / 22);
         int pages = Math.max(1, (Store.LIMITS.size() + perPage - 1) / perPage);
         page = page % pages;

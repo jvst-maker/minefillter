@@ -109,7 +109,69 @@ final class Store {
         saveOptions();
     }
 
+    static final List<String> EXEMPT = new ArrayList<>(); // nicki bez auto-muta
+
+    static boolean isExempt(String nick) {
+        return EXEMPT.stream().anyMatch(n -> n.equalsIgnoreCase(nick));
+    }
+
+    static boolean addExempt(String input) {
+        String nick = input.trim();
+        if (!nick.matches("\\.?[A-Za-z0-9_]{1,16}")) return false;
+        if (!isExempt(nick)) {
+            EXEMPT.add(nick);
+            write("exempt", EXEMPT);
+        }
+        return true;
+    }
+
+    static void removeExempt(String nick) {
+        EXEMPT.remove(nick);
+        write("exempt", EXEMPT);
+    }
+
+    static final List<String> MEDIA = new ArrayList<>(); // nicki z rangą media
+    static boolean mediaOn = true;
+    static int mediaSeconds = 30;
+
+    static boolean isMedia(String nick) {
+        return MEDIA.stream().anyMatch(n -> n.equalsIgnoreCase(nick));
+    }
+
+    static boolean addMedia(String input) {
+        String nick = input.trim();
+        if (!nick.matches("\\.?[A-Za-z0-9_]{1,16}")) return false;
+        if (!isMedia(nick)) {
+            MEDIA.add(nick);
+            write("media", MEDIA);
+        }
+        return true;
+    }
+
+    static void removeMedia(String nick) {
+        MEDIA.remove(nick);
+        write("media", MEDIA);
+    }
+
+    static boolean setMediaTime(String input) {
+        int s = seconds(input);
+        if (s <= 0) return false;
+        mediaSeconds = s;
+        write("mediatime", List.of(String.valueOf(s)));
+        return true;
+    }
+
+    static void toggleMedia() {
+        mediaOn = !mediaOn;
+        saveOptions();
+    }
+
     static void load() {
+        read("media", MEDIA, List.of());
+        List<String> time = new ArrayList<>();
+        read("mediatime", time, List.of("30"));
+        if (!time.isEmpty() && seconds(time.get(0)) > 0) mediaSeconds = seconds(time.get(0));
+        read("exempt", EXEMPT, List.of());
         read("limits", LIMITS, List.of());
         List<String> auto = new ArrayList<>();
         read("automutecommand", auto, List.of(DEFAULT_AUTO_MUTE));
@@ -144,6 +206,7 @@ final class Store {
         read("options", options, List.of("sound=true"));
         sound = !options.contains("sound=false");
         autoMute = options.contains("autoMute=true");
+        mediaOn = !options.contains("media=false");
         hideBlocked = !options.contains("hideBlocked=false");
         links = options.contains("links=true");
         hideShop = options.contains("hideShop=true");
@@ -315,7 +378,7 @@ final class Store {
     }
 
     private static void saveOptions() {
-        write("options", List.of("sound=" + sound, "links=" + links, "hideShop=" + hideShop, "private=" + privateMessages, "privateFilter=" + privateFilter, "language=" + L.CODES[L.language], "hideBlocked=" + hideBlocked, "autoMute=" + autoMute));
+        write("options", List.of("sound=" + sound, "links=" + links, "hideShop=" + hideShop, "private=" + privateMessages, "privateFilter=" + privateFilter, "language=" + L.CODES[L.language], "hideBlocked=" + hideBlocked, "autoMute=" + autoMute, "media=" + mediaOn));
     }
 
     static void addHistory(String nick, String command) {
