@@ -26,15 +26,15 @@ public class AutoMuteScreen extends Screen {
             clearAndInit();
         });
 
-        command = field(x, 56, 236, 200, command == null ? Store.autoMuteCommand : command.getText(), "mute {nick} 10 m powod");
-        button(L.t("Zapisz"), x + 240, 56, 60, () -> {
+        command = field(x, 78, 236, 200, command == null ? Store.autoMuteCommand : command.getText(), "mute {nick} 10 m powod");
+        button(L.t("Zapisz"), x + 240, 78, 60, () -> {
             error = Store.setAutoMuteCommand(command.getText()) ? "" : L.t("Każda komenda musi zawierać {nick}");
             clearAndInit();
         });
 
-        site = field(x, 90, 170, 100, site == null ? "" : site.getText(), "youtube.com / (link)");
-        time = field(x + 174, 90, 62, 10, time == null ? "" : time.getText(), "30s / 2m");
-        button("§a[+]§r " + L.t("Dodaj"), x + 240, 90, 60, () -> {
+        site = field(x, 112, 170, 100, site == null ? "" : site.getText(), "youtube.com / (link)");
+        time = field(x + 174, 112, 62, 10, time == null ? "" : time.getText(), "30s / 2m");
+        button("§a[+]§r " + L.t("Dodaj"), x + 240, 112, 60, () -> {
             if (Store.addLimit(site.getText(), time.getText())) {
                 site.setText("");
                 time.setText("");
@@ -45,22 +45,17 @@ public class AutoMuteScreen extends Screen {
             clearAndInit();
         });
 
-        addDrawableChild(ButtonWidget.builder(Text.literal(L.t("Wyjątki")),
-                b -> client.setScreen(new ExemptScreen(this)))
-            .dimensions(width / 2 + 70, 5, 80, 16).build());
+        button("Media", x, 44, 148, () -> client.setScreen(new MediaScreen(this)));
+        button(L.t("Wyjątki"), x + 152, 44, 148, () -> client.setScreen(new ExemptScreen(this)));
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Media"),
-                b -> client.setScreen(new MediaScreen(this)))
-            .dimensions(width / 2 - 14, 5, 80, 16).build());
-
-        int perPage = Math.max(1, (height - 154) / 22);
+        int perPage = Math.max(1, (height - 176) / 22);
         int pages = Math.max(1, (Store.LIMITS.size() + perPage - 1) / perPage);
         page = page % pages;
         int end = Math.min(Store.LIMITS.size(), (page + 1) * perPage);
         for (int i = page * perPage; i < end; i++) {
             String line = Store.LIMITS.get(i);
             button("§c[-]§r " + Store.word(line) + " §7| §r" + (Store.category(line).equals("0") ? "od razu" : Store.category(line) + " s"),
-                x, 124 + (i - page * perPage) * 22, 300, () -> {
+                x, 146 + (i - page * perPage) * 22, 300, () -> {
                     Store.removeLimit(line);
                     clearAndInit();
                 });
@@ -97,9 +92,9 @@ public class AutoMuteScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
         int x = width / 2 - 150;
         context.drawText(textRenderer, title, x, 10, 0xFF404040, false);
-        context.drawText(textRenderer, "Mute:", x, 45, 0xFF404040, false);
-        context.drawText(textRenderer, "Link lub słowo / czas:", x, 79, 0xFF404040, false);
-        context.drawText(textRenderer, error, x, 113, 0xFFAA0000, false);
+        context.drawText(textRenderer, "Mute:", x, 67, 0xFF404040, false);
+        context.drawText(textRenderer, "Link lub słowo / czas:", x, 101, 0xFF404040, false);
+        context.drawText(textRenderer, error, x, 135, 0xFFAA0000, false);
     }
 
     @Override

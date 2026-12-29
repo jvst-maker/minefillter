@@ -37,13 +37,15 @@ final class NoteTag {
 
             int width = Math.max(MIN_WIDTH, client.textRenderer.getWidth(player.getDisplayName()) + 30);
             List<String> lines = wrap(client.textRenderer, note, width);
+            lines.add("\\/"); // znaczek wskazujący gracza
+            String color = "§" + Store.noteColor(player.getGameProfile().name());
             matrices.push();
             matrices.translate(pos.x - camera.x, pos.y - camera.y, pos.z - camera.z);
             for (int i = 0; i < lines.size(); i++) {
                 // ostatnia linia najniżej, wcześniejsze co 10 pikseli wyżej
                 int y = -(lines.size() - 1 - i) * 10;
                 context.commandQueue().submitLabel(matrices, new Vec3d(0, player.getHeight() + HEIGHT, 0), y,
-                    Text.literal("§e" + lines.get(i)), true, 0xF000F0, distance,
+                    Text.literal(color + lines.get(i)), true, 0xF000F0, distance,
                     context.worldState().cameraRenderState);
             }
             matrices.pop();
